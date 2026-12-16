@@ -44,7 +44,7 @@
 ## 截图
 
 <p align="center">
-  <img src="Resources/Screenshots/showcase.png" alt="轻哩 iPhone 界面：首页推荐、视频播放、听视频、全屏弹幕、直播间和主题" width="100%">
+  <img src="Resources/Screenshots/showcase.png" alt="轻哩 iPhone 界面：首页推荐、视频播放、听视频、全屏弹幕、直播间和评论区" width="100%">
 </p>
 
 ## 安装
