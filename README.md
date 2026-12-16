@@ -4,7 +4,7 @@
 
 # 轻哩 LiLite · 哔哩哔哩第三方 iOS 客户端
 
-[下载 iOS IPA](https://github.com/liuliuya2333/LiLite/releases/latest) · [安装方法](#安装) · [TestFlight 与常见问题](#常见问题)
+[下载 iOS IPA](https://github.com/liuliuya2333/LiLite/releases/latest) · [订阅源](#订阅源) · [安装方法](#安装) · [TestFlight 与常见问题](#常见问题)
 
 <p align="center">
   <img alt="iOS 17+" src="https://img.shields.io/badge/iOS-17%2B-3F8DF5?style=flat-square&logo=apple&logoColor=white">
@@ -81,8 +81,20 @@ LiLite is a native third-party Bilibili client for iOS and iPadOS, built with Sw
 
 - 支持 iOS 17+。
 - 个人签名未获组播权限时，DLNA 投屏可用 Bonjour 和指定 IP 发现设备。
-- AltStore Classic 和 SideStore 可以添加[轻哩订阅源](https://github.com/liuliuya2333/LiLite/releases/latest/download/LiLite-source.json)，在侧载工具里检查更新。
+- 用 AltStore Classic 或 SideStore 的话，可以添加下面的[订阅源](#订阅源)，以后直接在侧载工具里更新。
 - 在「设置 → 版本与更新」打开「提醒新版本」，有新的 Release 时会收到提示。
+
+### 订阅源
+
+在 AltStore Classic 或 SideStore 的「源」（Sources）页点 ＋，粘贴这个地址：
+
+```
+https://github.com/liuliuya2333/LiLite/releases/latest/download/LiLite-source.json
+```
+
+这个地址总是指向最新版本，发新版后在工具里就能看到更新。
+
+每个 Release 附件里也有一份 `LiLite-source.json`，但它的地址里带版本号（如 `v1.0.80`），只是那一版的快照，订阅它以后检测不到新版本。已经这样订阅过的，删掉那个源，换成上面的地址。
 
 ## 常见问题
 
