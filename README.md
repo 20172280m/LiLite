@@ -4,7 +4,7 @@
 
 # 轻哩 LiLite · 哔哩哔哩第三方 iOS 客户端
 
-[下载 iOS IPA](https://github.com/liuliuya2333/LiLite/releases/latest) · [订阅源](#订阅源) · [安装方法](#安装) · [TestFlight 与常见问题](#常见问题)
+[下载 iOS IPA](https://github.com/liuliuya2333/LiLite/releases/latest) · [订阅源](#订阅源) · [安装方法](#安装) · [TestFlight](https://testflight.apple.com/join/5X64cbk5) · [常见问题](#常见问题)
 
 <p align="center">
   <img alt="iOS 17+" src="https://img.shields.io/badge/iOS-17%2B-3F8DF5?style=flat-square&logo=apple&logoColor=white">
@@ -49,6 +49,12 @@
 
 ## 安装
 
+### TestFlight
+
+在 iPhone 或 iPad 上[加入轻哩 TestFlight 公共测试](https://testflight.apple.com/join/5X64cbk5)，按页面提示安装。后续更新可直接在 TestFlight 中获取。
+
+### IPA 侧载
+
 在 [Releases](https://github.com/liuliuya2333/LiLite/releases/latest) 下载最新的未签名 IPA（`LiLite-版本号-unsigned.ipa`），再用以下任一工具签名安装：
 
 | 工具 | 说明 |
@@ -72,7 +78,7 @@ https://github.com/liuliuya2333/LiLite/releases/latest/download/LiLite-source.js
 
 ### 轻哩有公开的 TestFlight 或 App Store 下载吗？
 
-目前没有在本仓库公布公开 TestFlight 邀请或 App Store 下载地址。2026 年的公开版本记录和 iPhone / iPad IPA 都在 [GitHub Releases](https://github.com/liuliuya2333/LiLite/releases)
+可以通过 [TestFlight 公开邀请](https://testflight.apple.com/join/5X64cbk5) 安装轻哩。如果测试名额已满，可以从 [GitHub Releases](https://github.com/liuliuya2333/LiLite/releases) 下载 IPA 自行签名安装。本仓库暂未提供 App Store 下载链接。
 
 ## 交流
 
@@ -90,6 +96,7 @@ https://github.com/liuliuya2333/LiLite/releases/latest/download/LiLite-source.js
 
 - [mpv](https://mpv.io)、[FFmpeg](https://ffmpeg.org)、[libass](https://github.com/libass/libass)、[Anime4K](https://github.com/bloc97/Anime4K)
 - [bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect)
+- 感谢 Telegram 频道 [秀儿の科技软件|资源分享社🎀](https://t.me/jianjiaoPD) 和 [小声逼逼](https://t.me/me888888888888) 对轻哩的支持与贡献。
 
 ## 声明
 
