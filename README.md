@@ -4,7 +4,7 @@
 
 # 轻哩 LiLite · 哔哩哔哩第三方 iOS 客户端
 
-[官网](https://www.liuliu.life) · [下载 iOS IPA](https://github.com/liuliuya2333/LiLite/releases/latest) · [订阅源](#订阅源) · [安装方法](#安装) · [TestFlight](https://testflight.apple.com/join/5X64cbk5) · [常见问题](#常见问题)
+[官网](https://www.liuliu.life) · [TestFlight 公测](https://testflight.apple.com/join/5X64cbk5) · [常见问题](#常见问题)
 
 <p align="center">
   <img alt="iOS 17+" src="https://img.shields.io/badge/iOS-17%2B-3F8DF5?style=flat-square&logo=apple&logoColor=white">
@@ -49,30 +49,9 @@
 
 ## 安装
 
-### TestFlight
-
-在 iPhone 或 iPad 上[加入轻哩 TestFlight 公共测试](https://testflight.apple.com/join/5X64cbk5)，按页面提示安装。后续更新可直接在 TestFlight 中获取。
-
-### IPA 侧载
-
-在 [Releases](https://github.com/liuliuya2333/LiLite/releases/latest) 下载最新的未签名 IPA（`LiLite-版本号-unsigned.ipa`），再用以下任一工具签名安装：
-
-| 工具 | 说明 |
-|---|---|
-| [AltStore](https://altstore.io) / [SideStore](https://sidestore.io) | 免费 Apple ID 即可，7 天后需刷新签名 |
-| [Sideloadly](https://sideloadly.io) | 电脑端签名安装，支持免费或付费开发者账号 |
-| [TrollStore](https://github.com/opa334/TrollStore) | 支持的系统版本可永久安装 |
+在 iPhone 或 iPad 上[加入轻哩 TestFlight 公共测试](https://testflight.apple.com/join/5X64cbk5)，按页面提示安装。以后的更新也在 TestFlight 里获取。
 
 - 支持 iOS 17+。
-- 用 AltStore Classic 或 SideStore 的话，可以添加下面的[订阅源](#订阅源)，以后直接在侧载工具里更新。
-
-### 订阅源
-
-在 AltStore Classic 或 SideStore 的「源」（Sources）页点 ＋，粘贴这个地址：
-
-```
-https://github.com/liuliuya2333/LiLite/releases/latest/download/LiLite-source.json
-```
 
 ## 交流
 
@@ -84,7 +63,7 @@ https://github.com/liuliuya2333/LiLite/releases/latest/download/LiLite-source.js
 ## 许可证
 
 本项目以 [PolyForm Noncommercial License 1.0.0](LICENSE) 发布。使用的第三方组件（mpv、FFmpeg、libass、SwiftProtobuf 等）各自遵循其原有许可证，详见应用内"开源许可"页面
-本仓库公开了轻哩的源码，公开源码快照与最新 IPA 的进度可能不同
+本仓库公开了轻哩的源码，公开源码快照与 TestFlight 版的进度可能不同
 
 ## 致谢
 
