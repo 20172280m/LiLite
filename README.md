@@ -74,12 +74,6 @@
 https://github.com/liuliuya2333/LiLite/releases/latest/download/LiLite-source.json
 ```
 
-## 常见问题
-
-### 轻哩有公开的 TestFlight 或 App Store 下载吗？
-
-可以通过 [TestFlight 公开邀请](https://testflight.apple.com/join/5X64cbk5) 安装轻哩。如果测试名额已满，可以从 [GitHub Releases](https://github.com/liuliuya2333/LiLite/releases) 下载 IPA 自行签名安装。本仓库暂未提供 App Store 下载链接。
-
 ## 交流
 
 | 渠道 | 地址 |
