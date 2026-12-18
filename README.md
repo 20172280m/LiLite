@@ -2,12 +2,13 @@
   <img src="Resources/Brand/banner.png" alt="轻哩 LiLite，iPhone 和 iPad 的哔哩哔哩第三方客户端" width="100%">
 </p>
 
-# 轻哩 LiLite · 哔哩哔哩第三方 iOS 客户端
+# 轻哩 LiLite · 哔哩哔哩第三方 iOS / Mac 客户端
 
-[官网](https://www.liuliu.life) · [TestFlight 公测](https://testflight.apple.com/join/5X64cbk5) · [常见问题](#常见问题)
+[官网](https://www.liuliu.life) · [TestFlight 公测](https://testflight.apple.com/join/5X64cbk5) · [Mac 版下载](https://github.com/liuliuya2333/LiLite/releases/latest) · [常见问题](#常见问题)
 
 <p align="center">
   <img alt="iOS 17+" src="https://img.shields.io/badge/iOS-17%2B-3F8DF5?style=flat-square&logo=apple&logoColor=white">
+  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-3F8DF5?style=flat-square&logo=apple&logoColor=white">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?style=flat-square&logo=swift&logoColor=white">
   <img alt="License" src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-14C8F5?style=flat-square">
   <img alt="QQ 群 1136576646" src="https://img.shields.io/badge/QQ%E7%BE%A4-1136576646-12B7F5?style=flat-square&logo=qq&logoColor=white">
@@ -17,7 +18,7 @@
 
 ## 简介
 
-轻哩是给 **iPhone 和 iPad** 用的 B 站第三方客户端，以 SwiftUI 和 UIKit 编写。支持 iOS / iPadOS 17+
+轻哩是给 **iPhone、iPad 和 Mac** 用的 B 站第三方客户端，以 SwiftUI 和 UIKit 编写。支持 iOS / iPadOS 17+，Mac 版支持 macOS 14+
 
 ## 功能
 
@@ -49,9 +50,17 @@
 
 ## 安装
 
+### iPhone / iPad
+
 在 iPhone 或 iPad 上[加入轻哩 TestFlight 公共测试](https://testflight.apple.com/join/5X64cbk5)，按页面提示安装。以后的更新也在 TestFlight 里获取。
 
 - 支持 iOS 17+。
+
+### Mac
+
+[下载最新的 Mac 版](https://github.com/liuliuya2333/LiLite/releases/latest)（`LiLite-Mac-版本号.zip`），解压后把「轻哩」拖进「应用程序」。已用 Developer ID 签名并经过苹果公证，双击即可打开。
+
+- 支持 macOS 14+，Apple 芯片（M 系列）。
 
 ## 交流
 
