@@ -72,7 +72,7 @@ App 会用自己的卡片样式画 Block，你负责把内容组织好：
 - 每行配一个 `symbol` 图标、有数值就写在 `value`；人用 `avatar`，视频直接用 `{ videos }`（`style: 'cards'` 是双列大卡片）。
 - 一个页面只放一个 `primary: true` 的主按钮；删除、清空用 `destructive: true`。
 - 没有数据时返回 `{ empty: '…', symbol: '…' }`，加载中的长任务给 `{ progress }` 或在按钮里 `lilite.toast`。
-- 要自由排版、动画、canvas、小游戏，就用 `{ html }`：只有一个 html 块的页面会铺满整屏，用 CSS 变量和 `prefers-color-scheme` 适配深色模式，用 `window.lilite.post()` 和插件通信。
+- 要自由排版、动画、canvas、小游戏，就用 `{ html }`：只有一个 html 块的页面会铺满整屏，颜色用主题变量 `var(--lilite-accent)`、`--lilite-text`、`--lilite-secondary`、`--lilite-card`（深浅色自动切换，别写死颜色），能点的东西至少 44×44，用 `window.lilite.post()` 和插件通信。
 
 ## 示例
 
@@ -547,6 +547,8 @@ type Block =
 //   window.lilite.open(url)          在 App 里打开链接
 //   window.lilite.toast(text)        小提示
 // 网页不能联网加载脚本（没有 lilite.bili），要数据就在 onMessage 里用 lilite.bili.get 取了返回给网页。
+// 颜色用 App 当前主题的 CSS 变量，深浅色自动切换：var(--lilite-accent) 主题色、--lilite-text 文字、--lilite-secondary 次要文字、
+// --lilite-card 卡片底、--lilite-page 页面底、--lilite-separator 分割线。不要写死颜色。
 
 /** 设置项。类型由 default 推断：数字→数字框，true/false→开关，文字→输入框，有 options→选择。 */
 interface SettingSpec {
