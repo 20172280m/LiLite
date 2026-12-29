@@ -54,9 +54,12 @@ lilite.menu.video('复制 BV 号', video => {
 | 首页/搜索/相关推荐里不显示某些视频 | `lilite.feed.filter(video => …)` |
 | 隐藏某些评论 / 动态 / 弹幕 | `lilite.comments.filter`、`lilite.dynamics.filter`、`lilite.danmaku.filter` |
 | 长按视频多一个选项 | `lilite.menu.video(标题, video => …)` |
+| 长按视频标题多一个选项；选中评论文字后多一个选项 | `lilite.menu.title(标题, video => …)`；`lilite.menu.text(标题, ({ text }) => …)` |
 | 播放页多一个按钮 | `lilite.player.button(标题, (video, state) => …, { place: 'inlineBottom' })`，`place` 决定它直接出现在画面上的哪里 |
 | 按钮亮起、换字、加角标、先藏起来 | `const b = lilite.player.button(…)`，之后 `b.update({ active: true, badge: '3' })` |
 | 画面上一直显示点什么（剩余时间、比分、歌词） | `lilite.player.overlay((video, state) => [ …Block ], { place: 'topRight' })` |
+| 缩成应用内小窗、小窗里显示弹幕或文字 | `lilite.player.mini()`、`lilite.app.settings.set('play.miniBullets', true)`、`lilite.player.overlay(…, { mini: true })` |
+| 立刻飞一条自己看的弹幕 | `lilite.danmaku.show('前方高能', { color: 'yellow' })` |
 | 换掉点赞、收藏、分享、关注、发弹幕这些按钮的行为 | `lilite.actions.on('favorite', async video => { …; return true })` |
 | 替用户按下 App 的按钮 | `lilite.actions.run('like')` |
 | 隐藏、换掉 App 页面里的某一块，或在旁边加内容 | `lilite.ui.hide('video.tags')`、`lilite.ui.replace(位置, …)`、`lilite.ui.insert(位置, …)` |
@@ -82,9 +85,12 @@ lilite.menu.video('复制 BV 号', video => {
 | 让 AI 总结、分类、翻译、打分 | `await lilite.ai(问题)`、`await lilite.ai({ prompt, json: true })` |
 | 首页多一个频道 | `lilite.feed.tab(标题, async page => 视频数组)` |
 | 首页右上角多一个按钮、底栏多一个栏目 | `lilite.page(标题, render, { entry: 'home' })`、`{ entry: 'tab' }` |
+| 打开 App 自己的页面（历史、稍后再看、插件、设置里的某一类…） | `lilite.app.open('plugins')`，全部名字用 `await lilite.app.pages()` 查 |
+| 「我的」页或首页右上角加一个按了就做事的入口 | `lilite.ui.entry(标题, () => …, { place: 'mine', symbol })` |
+| 听视频（只听声音）、播放列表 | `lilite.listen.play(视频或数组)`、`add`、`next`、`lilite.listen.on('track', state => …)` |
 | 改评论、动态的正文 | `lilite.comments.map`、`lilite.dynamics.map` |
 | 不看置顶的购物广告评论 | `lilite.comments.filter(c => !(c.pinned && c.goods))` |
-| 动态、大图、专栏、私信、直播弹幕、弹幕列表的菜单 | `lilite.menu.dynamic / image / article / message / live / danmaku / season` |
+| 动态、大图、专栏、私信、直播弹幕、弹幕列表的菜单 | `lilite.menu.dynamic / image / article / message / live / danmaku / season / favorite` |
 | 直播间弹幕（记录、筛选、提醒、自动回复） | `lilite.live.on('message', (m, room) => …)`、`lilite.live.filter`、`lilite.live.send` |
 | 把图片、视频存进相册，自己起文件名 | `lilite.photos.save(网址, { name, album })` |
 | 把图片拷贝到剪贴板（`lilite.copy` 只能复制文字） | `lilite.photos.copy(网址)` |
@@ -664,6 +670,7 @@ interface PlayerState {
   epId: number          // 番剧、影视的单集 id（ep 号），普通视频为 0
   seasonId: number      // 番剧的季 id，普通视频为 0
   fullscreen: boolean
+  mini: boolean         // 缩成了应用内小窗
   danmaku: boolean      // 弹幕开着
   muted: boolean
   ready: boolean        // 画面已经出来
@@ -710,6 +717,10 @@ interface LiveRoom { id: number; title: string; cover: string; user: { mid: numb
 interface LiveMessage { text: string; time: number; user: { mid: number; name: string; medal: string }; paid: boolean; reply: string }
 
 /** App 当前的页面。tab 是底栏栏目，depth 是往里进了几层。 */
+/** 听视频里的一条。id 用来移除，current 是正在听的。 */
+interface ListenTrack { id: string; bvid: string; cid: number; title: string; artist: string; cover: string; duration: number; current: boolean }
+interface ListenState { track: ListenTrack; time: number; duration: number; rate: number; playing: boolean; loading: boolean; repeat: 'pause' | 'list' | 'one' | 'all' | 'shuffle' }
+
 interface AppPage { tab: string; title: string; depth: number; sheet: boolean; fullscreen: boolean; video: Video | null }
 
 /** App 的一个设置项。locked 的只有用户自己能改。 */
@@ -858,6 +869,14 @@ declare const lilite: {
     page(): Promise<AppPage>
     /** 切到底栏的一个栏目：'home' | 'dynamics' | 'messages' | 'favorites' | 'search' | 'mine'，或栏目的名字。 */
     go(tab: string): Promise<boolean>
+    /**
+     * 打开 App 自己的任何一个页面，写 id 或中文名：'history'、'later'、'favorites'、'bangumi'、'subscriptions'、'downloads'、'listen'、'inbox'、'myReplies'、
+     * 'searchResults'、'ranking'、'liveHome'、'toyHome'、'agent'、'themes'、'plugins'（插件页）、'settings'、'settings/playback'（设置里的某一类）…，全部用 pages() 查。
+     * 快捷指令里可以直接用 lilite://page/<id>。
+     * @example lilite.app.open('plugins')
+     */
+    open(page: string): Promise<boolean>
+    pages(): Promise<{ id: string; title: string; url: string }[]>
     /** 返回上一页（或关掉弹出的页面）；没有可返回的是 false。 */
     back(): Promise<boolean>
     /** App 自己的全部设置：先用 list('关键词') 找到 key 和能填的值，再 set。 */
@@ -949,6 +968,8 @@ declare const lilite: {
      * @example lilite.danmaku.add(async video => [{ text: '前方高能', time: '1:30', color: 'red', mode: 'top' }])
      */
     add(fn: (video: Video) => NewDanmaku[] | Promise<NewDanmaku[]>): Handle
+    /** 现在就在画面上飞一条弹幕，只有自己看得到，不会发出去。 @example lilite.danmaku.show('前方高能', { color: 'yellow', mode: 'top' }) */
+    show(text: string, options?: { color?: string; mode?: 'scroll' | 'top' | 'bottom'; size?: number }): Promise<void>
   }
 
   menu: {
@@ -975,6 +996,10 @@ declare const lilite: {
     message(title: string, run: (message: { text: string; mine: boolean; time: number; user: { mid: number; name: string } }) => any, options?: { symbol?: string; destructive?: boolean }): Handle
     /** 长按「收藏」键的菜单（视频页、竖屏、全屏都有）。video 里还有 liked、coins、favorited。 @example lilite.menu.favorite('复制链接', v => lilite.copy('https://b23.tv/' + v.bvid), { symbol: 'link' }) */
     favorite(title: string, run: (video: Video & { liked: boolean; disliked: boolean; coins: number; favorited: boolean }) => any, options?: { symbol?: string; destructive?: boolean }): Handle
+    /** 长按视频页标题的菜单（复制标题、BV 号那里）。 @example lilite.menu.title('搜这个标题', v => lilite.open('bilibili://search?keyword=' + encodeURIComponent(v.title)), { symbol: 'magnifyingglass' }) */
+    title(title: string, run: (video: Video) => any, options?: { symbol?: string; destructive?: boolean }): Handle
+    /** 评论「自由复制」里选中文字后弹出的菜单：text 是选中的，whole 是全文。 @example lilite.menu.text('翻译', async s => lilite.alert('翻译', await lilite.ai('翻译成中文：' + s.text))) */
+    text(title: string, run: (selection: { text: string; whole: string }) => any, options?: { symbol?: string; destructive?: boolean }): Handle
     /** 番剧页的分享菜单。 */
     season(title: string, run: (episode: { epId: number; bvid: string; cid: number; title: string; season: string; cover: string; url: string }) => any, options?: { symbol?: string; destructive?: boolean }): Handle
   }
@@ -983,10 +1008,10 @@ declare const lilite: {
     /**
      * 播放事件：'start' 开始播放一个视频（换 P 也算），'end' 播放结束，'pause' 暂停，'play' 继续，'quality' 画质变了，
      * 'time' 播放中每秒一次（state.time 是当前秒数；要快），'ready' 画面出来了，'seek' 跳转了，'rate' 倍速变了，'buffering' 卡住在缓冲，
-     * 'error' 播放失败（state.error 是原因），'fullscreen' / 'exitFullscreen'，'danmaku' 弹幕开关变了，'pip' 进出画中画，'leave' 离开这个视频。
+     * 'error' 播放失败（state.error 是原因），'fullscreen' / 'exitFullscreen'，'danmaku' 弹幕开关变了，'pip' 进出画中画，'mini' 进出应用内小窗（看 state.mini），'leave' 离开这个视频。
      * @example lilite.player.on('end', video => lilite.toast('看完了：' + video.title))
      */
-    on(event: 'start' | 'end' | 'pause' | 'play' | 'quality' | 'time' | 'ready' | 'seek' | 'rate' | 'buffering' | 'error' | 'fullscreen' | 'exitFullscreen' | 'danmaku' | 'pip' | 'leave', fn: (video: Video, state: PlayerState) => any): Handle
+    on(event: 'start' | 'end' | 'pause' | 'play' | 'quality' | 'time' | 'ready' | 'seek' | 'rate' | 'buffering' | 'error' | 'fullscreen' | 'exitFullscreen' | 'danmaku' | 'pip' | 'mini' | 'leave', fn: (video: Video, state: PlayerState) => any): Handle
     /**
      * 给视频标片段：每个视频（每个分 P）开始播放时调用一次，返回片段数组（最多 50 个）。可以 await（查自己的数据库、问 AI）。
      * 片段和「空降助手」用同一套：自动跳过会提示并可「回看」，'ask' 出「跳过」按钮，'mark' 在进度条上标色。
@@ -1004,9 +1029,10 @@ declare const lilite: {
     /**
      * 画面上的浮层：render(video, state) 返回 Block 数组，直接画在画面上（没有卡片底，适合一两行文字、按钮、进度、html）；返回空数组就不显示。
      * 换视频、暂停、继续时会重画；函数写了 state 参数的，播放中每秒重画一次。其它时候自己调用返回值的 refresh()。
+     * mini: true 时，缩成应用内小窗后也显示（地方小，只放一行短文字）；系统画中画里放不了。
      * @example const o = lilite.player.overlay((v, s) => [{ text: `还剩 ${Math.round((s.duration - s.time) / s.rate / 60)} 分钟` }], { place: 'topRight' })
      */
-    overlay(render: (video: Video, state: PlayerState) => Block[] | null | Promise<Block[] | null>, options?: { place?: 'topLeft' | 'top' | 'topRight' | 'left' | 'center' | 'right' | 'bottomLeft' | 'bottom' | 'bottomRight'; hidden?: boolean }): Handle & { refresh(): void }
+    overlay(render: (video: Video, state: PlayerState) => Block[] | null | Promise<Block[] | null>, options?: { place?: 'topLeft' | 'top' | 'topRight' | 'left' | 'center' | 'right' | 'bottomLeft' | 'bottom' | 'bottomRight'; hidden?: boolean; mini?: boolean }): Handle & { refresh(): void }
     /** 正在播放的状态；没有在播放时是 null。 */
     state(): Promise<PlayerState | null>
     /** 跳到第几秒。 */
@@ -1052,6 +1078,8 @@ declare const lilite: {
     setRepeat(mode: 'pause' | 'order' | 'one' | 'cycle' | 'related'): Promise<void>
     fullscreen(on?: boolean): Promise<void>
     pip(): Promise<void>
+    /** 缩成应用内小窗继续播；false 回到视频页（不在小窗里时得到 false）。小窗里显示弹幕是设置项：lilite.app.settings.set('play.miniBullets', true)。 */
+    mini(on?: boolean): Promise<boolean>
     next(): Promise<void>
     previous(): Promise<void>
     /** 重新取地址并接着播。 */
@@ -1121,6 +1149,12 @@ declare const lilite: {
      */
     button(places: PageName | 'video.actions' | (PageName | 'video.actions')[], title: string, run: (context: any) => any,
            options?: { symbol?: string; id?: string; active?: boolean; hidden?: boolean; badge?: string }): Handle
+    /**
+     * 加一个按了就执行函数的入口：place 'mine'（默认）是「我的」页里的一行，'settings' 是「设置 › 插件」顶部的一行，'home' 是首页右上角的图标，可以写数组。
+     * 要打开自己的页面用 lilite.page 的 entry。
+     * @example lilite.ui.entry('插件', () => lilite.app.open('plugins'), { symbol: 'puzzlepiece.extension', color: 'purple' })
+     */
+    entry(title: string, run: () => any, options?: { place?: 'mine' | 'settings' | 'home' | ('mine' | 'settings' | 'home')[]; symbol?: string; color?: Color; hidden?: boolean }): Handle
     /**
      * 视频标题下面那一排：hide 去掉哪些，order 排在前面的顺序（可以写自己按钮的 id 或标题），没写到的接在后面。
      * @example lilite.ui.actionBar({ hide: ['dislike'], order: ['favorite', 'like', 'coin'] })
@@ -1215,6 +1249,33 @@ declare const lilite: {
     state(): Promise<LiveRoom | null>
     /** 发一条直播弹幕（最多 40 字）。 */
     send(text: string): Promise<void>
+  }
+
+  /** 听视频：只听声音的播放队列，锁屏和后台也能继续。 */
+  listen: {
+    /** 'track' 换了一条、'play' / 'pause'、'stop' 听完或关掉（这时 state 是 null）。 */
+    on(event: 'track' | 'play' | 'pause' | 'stop', fn: (state: ListenState | null) => any): Handle
+    /** 正在听的，没有时是 null。 */
+    state(): Promise<ListenState | null>
+    queue(): Promise<ListenTrack[]>
+    /** 开始听一个视频，或把一组视频（最多 100 个）当播放列表从第 index 个听起。start 是从第几秒开始。 @example lilite.listen.play((await lilite.bili.get('/x/web-interface/popular', { ps: 20 })).data.list) */
+    play(videos: VideoRef | VideoRef[], options?: { index?: number; start?: number | string }): Promise<boolean>
+    /** 加到播放列表最后。 */
+    add(videos: VideoRef | VideoRef[]): Promise<boolean>
+    /** 从播放列表移除，写 id 或 BV 号。 */
+    remove(id: string): Promise<boolean>
+    pause(): Promise<boolean>
+    /** 继续；什么都没在听时，接着上次的听。 */
+    resume(): Promise<boolean>
+    next(): Promise<boolean>
+    previous(): Promise<boolean>
+    seek(time: number | string): Promise<boolean>
+    /** 0.5–2。 */
+    setRate(rate: number): Promise<boolean>
+    setRepeat(mode: 'pause' | 'list' | 'one' | 'all' | 'shuffle'): Promise<boolean>
+    stop(): Promise<boolean>
+    /** 打开听视频页面。 */
+    open(): Promise<boolean>
   }
 
   /** 插件自己的文件夹：没有大小限制，比 localStorage 适合放大的数据、图片、下载的文件。路径里可以带子文件夹。 */
