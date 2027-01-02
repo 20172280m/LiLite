@@ -6,7 +6,7 @@
 
 ## 快速上手
 
-复制下面的完整代码，打开轻哩「设置 › 插件」，点右上角「＋ › 从剪贴板安装」，确认安装。长按首页的视频卡片，点「复制 BV 号」，再到备忘录里粘贴，应该能看到以 `BV` 开头的视频编号。
+复制下面的完整代码，打开轻哩「设置 › 插件」（116 以后「我的」里也有「插件」），点右上角「＋ › 从剪贴板安装」，确认安装。长按首页的视频卡片，点「复制 BV 号」，再到备忘录里粘贴，应该能看到以 `BV` 开头的视频编号。
 
 ```js
 // ==LiLite==
@@ -73,7 +73,7 @@ lilite.menu.video('复制 BV 号', video => {
 设置、`localStorage`、菜单、页面、面板和提示不需要权限。
 
 - `cookie` 等于用户的登录状态。声明了也不会直接给，第一次用到时用户要再点一次「允许」；发到别的网站时，会写明发给谁。能用 `lilite.bili.get`、`post`、`request` 就不要用它。
-- 发布到市场：打开插件详情页点「发布到插件市场」，先验证 B站 账号，几分钟内自动审核。市场里显示昵称和 UID；偷登录信息、偷偷操作账号的插件会被下架，并永久禁止投稿。
+- 发布到市场：打开插件详情页点「发布到插件市场」，先验证 B站 账号，几分钟内自动审核。市场里显示昵称和 UID，116 以后可以关掉「在市场里显示发布者」；偷登录信息、偷偷操作账号的插件会被下架，并永久禁止投稿。
 
 ## 必须遵守
 
@@ -89,7 +89,11 @@ lilite.menu.video('复制 BV 号', video => {
 10. 弹幕的 `filter` / `map` 和 `feed.map` 会对每一项调用，要快，不要在里面 `await`。要查接口的（成分、粉丝数）用 `comments.badge`，它在后台慢慢算。评论的 `filter` 和 `map` 每页一共只等 2 秒，超时就按原样显示。
 11. 只想读内容（比如记下评论里的图片）就不要返回 `false`：`c => c.pictures.length > 0 && 记下(c)` 会把没有图的评论全部隐藏。写成 `c => { if (c.pictures.length) 记下(c); return true }`。
 12. 页面函数（render）每次打开、刷新都会调用。打开就该看到的内容（排行、列表、详情）直接在 render 里 `await` 取，用户一打开就有；只有很慢的事（问 AI、几十次请求）才放进按钮或后台，结果存进 render 外面的变量，再 `refresh()`，不要在 render 里每次都做。
-13. 同一个用户、视频会反复出现：查接口的结果用 `Map` 缓存，必要时存进 `localStorage`（存对象用 `JSON.stringify`）。
+13. 同一个用户、视频会反复出现：查接口的结果用 `Map` 缓存，要留到下次用 `lilite.store.set(名字, 值, '1d')`（116 以后，之前用 `localStorage`）。
+14. 实时变化的内容（聊天、人数、进度）不要反复 `refresh()`：给块写 `id`，用 `page.update(id, …)`、`page.append(id, […])` 只改那一块。播放器、网页、滚动位置都不会断（116 以后）。
+15. 不要在 `{ html }` 里用 `<video>`、hls.js、flv.js 自己做播放器，也不要在网页里画弹幕：用 `{ player }` 块和 `player.danmaku`，FLV、后台播放、画中画、横屏全屏、手势都是现成的（116 以后）。
+16. 页面打开后才需要的计时、连接写在 `onOpen(view)` 里，用 `view.every`、`view.socket`、`view.fetch`：离开页面会自己停，不用写清理（116 以后）。
+17. 标着「116 以后」的接口，115 和更早的版本没有：用到它们的插件开头写 `if (!lilite.has?.('kit')) lilite.toast('请先更新轻哩')`，只是锦上添花的就判断一下再用。`lilite.has` 也是 116 才有，所以问号不能省。
 
 ## 需求 → 用哪个 API
 
@@ -108,17 +112,35 @@ lilite.menu.video('复制 BV 号', video => {
 | 替用户按下 App 的按钮 | `lilite.actions.run('like')` |
 | 隐藏、换掉 App 页面里的某一块，或在旁边加内容 | `lilite.ui.hide('video.tags')`、`lilite.ui.replace(位置, …)`、`lilite.ui.insert(位置, …)` |
 | 换掉 App 的整个页面（历史、收藏夹、排行…） | `lilite.ui.page('history', () => [ …Block ], { title: '历史' })` |
+| 换掉首页、动态、我的、搜索、视频页、直播间、刷视频、空间，做成自己的客户端 | `lilite.ui.page('video', lilite.kit.videoPage({ … }))`，见「做一个自己的客户端」（116 以后） |
+| App 里的视频卡片、评论、动态换成自己画的样子 | `lilite.ui.cell('video', v => lilite.kit.video(v))`（116 以后） |
+| 播放器的控制栏全部自己画 | `{ player: { controls: (s, player) => [ …Block ] } }`，App 自己的视频页用 `lilite.player.overlay(render, { place: 'controls' })`（116 以后） |
+| 播放 B站 视频、番剧，放在自己的页面里 | `{ player: { bvid } }`、`{ player: { epId } }`（116 以后） |
+| 自己的播放器返回后缩成 App 的迷你条、小窗，或进画中画 | `{ player: { mini: 'bar' } }`、`player.enterMini('window')`、`player.enterPiP()`（116 以后） |
+| 跟手拖动、翻页、滚动联动、转场动画、画图 | `lilite.value()`、`onPan`、`{ pager }`、`scrollY`、`transition`、`{ canvas }`、`{ path }`，见「手势和动画」（116 以后） |
+| 推荐、热门、搜索、评论、点赞投币这些数据，不想自己拼接口 | `lilite.data.recommend()`、`search`、`comments`、`like`…（116 以后） |
 | 在 App 的页面右上角、视频点赞那一排加按钮 | `lilite.ui.button('favorites', 标题, fn, { symbol })`、`lilite.ui.button('video.actions', …)` |
 | 去掉、重排点赞投币收藏那一排 | `lilite.ui.actionBar({ hide: ['dislike'], order: ['favorite', 'like'] })` |
-| 双击、长按画面做别的事，键盘快捷键 | `lilite.actions.on('doubleTap' / 'longPress', …)`、`lilite.app.shortcut('cmd+k', 标题, fn)` |
+| 双击、长按、单击画面做别的事，键盘快捷键 | `lilite.actions.on('doubleTap' / 'longPress', …)`（单击 `'tap'`、刷视频 `'storyTap'`、直播间 `'liveTap'` 这些是 116 以后）、`lilite.app.shortcut('cmd+k', 标题, fn)` |
+| 画面上的提示、卡片、控制栏、按钮变透明、变小、挪位置、不显示 | `lilite.player.look({ cards: 0.5, holdSpeed: { background: 0.2 }, story: { storyRail: 0.6 } })`，能改的全部名字见 `PlayerPart`（116 以后） |
+| 改长按、左右滑、上下滑做什么，长按多久算长按 | `lilite.player.gestures({ story: { hold: 'seek' }, left: 'volume' })`（116 以后） |
+| 滑动画面做 App 没有的事 | `lilite.player.gestures({ fullscreen: { middle: 'none' } })` 加 `lilite.player.on('slide', (video, state) => state.slide …)`（116 以后） |
+| 控制栏显示、收起、停多久 | `lilite.player.controls({ show: true, hideAfter: 10 })`、`lilite.player.on('controls', …)`（116 以后） |
+| 弹幕、字幕的字号、颜色、速度 | 是 App 的设置：`lilite.app.settings.list('弹幕')` 查名字，再 `lilite.app.settings.set` |
 | 给某个 toy（B 站网页小游戏）加功能、画标注、做修改器 | `lilite.toy.mod(toy 链接或 slug, mod => { … })`，见「给 toy 写模块」 |
 | 拿到视频的播放地址、下载视频 | `await lilite.player.resolve(bvid, { mp4: true })`，再 `lilite.download` |
 | 换 CDN、用自己的代理或别的播放源 | `lilite.player.redirect((video, source) => { source.video.forEach(v => v.url = …) })`（离线缓存也走这里，地址要是 https） |
-| 播放别的网站的视频（mp4、m3u8…） | `lilite.player.playURL(网址, { title, headers })` |
+| 播放别的网站的视频、直播（FLV、m3u8、mp4…），自己控制 | `lilite.player.open({ url, headers, type: 'live', lines, qualities })`，放在页面里用 `{ player: { … } }` 块，见「直播网站」（116 以后） |
+| 做别的网站的直播间，要和 App 自己的直播间一样（弹幕气泡、输入栏、表情、点赞、全屏、画中画） | `lilite.live.room({ title, user, player, onSend, tabs … })`，见「直播网站：App 的直播间」（116 以后） |
+| 整个页面自己排版：叠层、渐变、玻璃、圆角、自己画的顶栏 | `{ box }`、`{ layers }` 和页面选项 `{ bar: false, scroll: false, safeArea: false }`，见「自己排版」（116 以后） |
+| 播放器顶上那排返回、画中画、更多单独占一条，或一直显示 | `lilite.player.header({ place: 'above', always: true })`（116 以后） |
+| 在自己的播放器上发弹幕、装整部视频的弹幕 | `player.danmaku.send(文字)`、`sendBatch`、`load`、`configure`（116 以后） |
 | 加自己的字幕、换画质音质、截图、全屏、画中画 | `lilite.player.addSubtitle`、`setQuality`、`capture`、`fullscreen`、`pip` |
 | 看完/开始播放时自动做点什么 | `lilite.player.on('end' / 'start', …)` |
 | 控制播放（跳转、倍速） | `lilite.player.seek`、`setRate`、`pause`、`play` |
 | 改视频卡片的标题、封面，加「已看过」这类小标签 | `lilite.feed.map(video => { video.badge = '…' })` |
+| 在首页、搜索、相关推荐里混进自己挑的视频（AI 推荐）（116 以后） | `lilite.feed.insert('recommend', async videos => […], { at: 2, every: 4 })` |
+| 给视频卡片加跑马灯边框和角标（116 以后） | `lilite.feed.mark(['BV…'], { border: ['#ff5c9d', '#3fa9ff'], label: 'AI 推荐' }, 'search')` |
 | 评论者名字后面加标签（成分、等级、粉丝） | `lilite.comments.badge(async c => '标签')` |
 | 改弹幕颜色/文字，或给视频加自己的弹幕 | `lilite.danmaku.map(d => …)`、`lilite.danmaku.add(video => [弹幕])` |
 | 自动跳过片头片尾/广告，或在进度条上标出片段 | `lilite.player.segments(video => [{ start, end, title, action }])` |
@@ -145,13 +167,19 @@ lilite.menu.video('复制 BV 号', video => {
 | 回到前台、断网、切换深色时做点什么 | `lilite.app.on('foreground' / 'network' / 'appearance', …)` |
 | 被快捷指令、别的 App 用链接打开 | `lilite.app.on('url', ({ query }) => …)`，链接是 `lilite://plugin/<插件 id>/run?键=值` |
 | 定时提醒 | `lilite.notify.show(标题, { daily: '08:30' })` |
-| 震动、朗读、扫码、剪贴板 | `lilite.device.haptic / speak / scan / paste` |
+| 振动、朗读、扫码、剪贴板 | `lilite.device.haptic / speak / scan / paste` |
+| 关掉或换掉轻哩自己的振动（长按倍速、双击快进、点赞…） | `lilite.device.haptics({ hold: false, like: 'soft' })` |
 | 让 AI 助手多会一样东西 | `lilite.agent.tool(英文名, 说明, { 参数: '说明' }, async args => …)` |
 | 和别的插件配合 | `lilite.plugins.expose(名字, fn)`、`lilite.plugins.call(插件, 名字, …)` |
 | 调 B站 接口 | `lilite.bili.get(path, params)`、`lilite.bili.post(path, form)`，其它形式用 `lilite.bili.request(url, { method, json, sign })` |
 | 点赞、收藏、关注、发动态等常用操作 | `lilite.bili.run('like', { bvid })`，全部名字用 `await lilite.bili.commands()` 查 |
 | 访问别的网站（可带自己的请求头、收字节、流式） | `fetch(url, { headers, onChunk })`、`WebSocket` |
-| 记住数据 | `localStorage`（小）、`lilite.files`（大） |
+| 长连接：自动重连、发心跳 | 页面里 `view.socket(url, { json, heartbeat, onMessage })`，不跟着页面的用 `lilite.socket`（116 以后） |
+| 失败重试、限制同时请求几个、缓存几分钟 | `fetch(url, { retry: 3, ttl: '1m' })`、`lilite.queue({ concurrency: 4 })`、`lilite.store.remember(名字, '5m', async () => …)`（116 以后） |
+| 拆包拼包、解压（弹幕协议） | `lilite.bytes.reader(buffer)`、`writer()`、`lilite.crypto.decompress(data, 'zlib' / 'brotli' / 'gzip')`（116 以后） |
+| 看图片大小和主色、缩放、做二维码 | `lilite.image.info / resize / qrcode`（116 以后） |
+| 打开 App 自己的视频页、直播间、空间、搜索、评论 | `lilite.open({ bvid } / { room } / { mid } / { search } / { comments: 'BV…' })`（116 以后；之前写链接，`lilite.open('BV…')`） |
+| 记住数据 | `lilite.store`（任何值，可带有效期，116 以后）、`localStorage`（文字）、`lilite.files`（大文件） |
 | 改 App 收到的 B站 数据 / 请求参数 | `lilite.api.response(path, json => …)`、`lilite.api.request(path, req => …)` |
 | 改 App 内打开的网页 | 写油猴脚本（头部加 `@match`），见最后一节 |
 
@@ -164,10 +192,13 @@ App 会用自己的卡片样式画 Block，你负责把内容组织好：
 - 页面要搜索就写 `lilite.page(标题, render, { search: '占位文字' })`：顶部出现系统样式的搜索框，用户一打字 render 就收到 `{ query }` 重新画。不要自己放一个 `input` 块当搜索框。
 - 页面里的分类/时间范围切换用 `{ segments }`，状态存在外面的变量里；下拉选项多用 `{ select }`。
 - 列表里一行点开详情：`{ title, avatar, value, action: () => lilite.sheet(…) }`；`{ users }` 只能点开空间。
+- 封面列表用 `{ grid, aspectRatio, onTap }`（列数自动跟着屏幕宽度），分类用 `{ chips, sticky: true }`，几块并列的内容用 `{ tabs: [{ title, content }] }`，长列表用 `onLoad` / `onLoadMore` 自动翻页（都是 116 以后）。
+- 要占满剩下的高度就写 `height: 'fill'`（116 以后），不要自己算屏幕高度；旋转、分屏、展开折叠屏会自动重排。
 - 每行配一个 `symbol` 图标、有数值就写在 `value`；人用 `avatar`，视频直接用 `{ videos }`（`style: 'cards'` 是双列大卡片）。
 - 一个页面只放一个 `primary: true` 的主按钮；删除、清空用 `destructive: true`。
 - 没有数据时返回 `{ empty: '…', symbol: '…' }`，加载中的长任务给 `{ progress }` 或在按钮里 `lilite.toast`。
-- 要自由排版、动画、canvas、小游戏，就用 `{ html }`：只有一个 html 块的页面会铺满整屏，颜色用主题变量 `var(--lilite-accent)`、`--lilite-text`、`--lilite-secondary`、`--lilite-card`（深浅色自动切换，别写死颜色），能点的东西至少 44×44，用 `window.lilite.post()` 和插件通信。
+- 卡片样式不够用，就用 `{ box }`、`{ layers }` 自己排（116 以后，见「自己排版」）：还是原生的，深浅色和字号都跟着用户，优先于 `{ html }`。
+- 要动画、canvas、小游戏，就用 `{ html }`：只有一个 html 块的页面会铺满整屏，颜色用主题变量 `var(--lilite-accent)`、`--lilite-text`、`--lilite-secondary`、`--lilite-card`（深浅色自动切换，别写死颜色），能点的东西至少 44×44，用 `window.lilite.post()` 和插件通信。
 
 ## 示例
 
@@ -638,6 +669,193 @@ lilite.api.response('/x/web-interface/view', json => {
 })
 ```
 
+### 直播网站：封面网格、翻页、原生播放器、弹幕聊天（116 以后）
+
+```js
+// ==LiLite==
+// @id com.example.live
+// @name 示例直播
+// @description 看示例站的直播，带弹幕
+// @version 1.0
+// @versionCode 1
+// @icon dot.radiowaves.left.and.right red
+// @permission network, player
+// @connect api.example.com live.example.com chat.example.com
+// ==/LiLite==
+
+const API = 'https://api.example.com'
+const headers = { Referer: 'https://live.example.com/' }
+const areas = [{ title: '全部', value: 0 }, { title: '游戏', value: 1 }, { title: '户外', value: 2 }]
+let area = 0
+
+const get = async (path, ttl) => (await fetch(API + path, { headers, retry: 3, ttl })).json()
+const rooms = async page => (await get(`/rooms?area=${area}&page=${page}`, '20s')).list.map(r => ({
+  id: r.id, title: r.title, subtitle: r.host, image: r.cover, value: r.online, badge: '直播中',
+}))
+// 地址会过期，每次都现取，不要缓存；有几条线路就给几条，放不了时 App 自己换下一条。
+const lines = async id => (await get(`/play?room=${id}`)).urls.map((url, i) => ({ id: i, title: '线路 ' + (i + 1), url, headers }))
+
+const room = lilite.page('直播间', async ({ params }) => {
+  const list = await lines(params.id)
+  return [
+    { player: {
+      id: 'live', type: 'live', title: params.title, cover: params.image, sticky: true, lines: list,
+      onRefreshSource: async ({ line }) => (await lines(params.id))[line ?? 0],
+    } },
+    { id: 'head', title: params.title, subtitle: params.subtitle },
+    { id: 'chat', list: [], height: 'fill', max: 300 },
+  ]
+}, {
+  onOpen(view) {
+    const player = lilite.player.get('live')
+    view.socket('wss://chat.example.com/' + view.params.id, {
+      json: true, heartbeat: { every: 30000, data: 'ping' },
+      onMessage(m) {
+        view.append('chat', [{ name: m.user, text: m.text }])
+        player.danmaku.send({ text: m.text, color: m.color })
+      },
+    })
+    view.every(5000, async () => {
+      const info = await player.getInfo()
+      view.update('head', { subtitle: `${info.height}P · ${Math.round(info.bitrate / 1000)} kbps` })
+    })
+  },
+})
+
+lilite.page('示例直播', {
+  entry: 'mine', symbol: 'dot.radiowaves.left.and.right', color: 'red', into: 'rooms',
+  onLoad: async (state, view) => [
+    { chips: areas, value: area, sticky: true, onChange: v => { area = v; view.refresh() } },
+    { id: 'rooms', grid: await rooms(1), aspectRatio: '16:9', onTap: r => room.open(r) },
+  ],
+  onLoadMore: ({ page }) => rooms(page),
+})
+```
+
+点播同理：去掉 `type: 'live'`，字幕用 `player.setSubtitle`，整部视频的弹幕用 `player.danmaku.load([{ time, text }])`。m3u8 里有几档清晰度时，App 自己列进画质菜单。
+
+### 直播网站：App 的直播间（116 以后）
+
+画面、弹幕、输入栏、表情、点赞、分页、全屏、画中画都是 App 自己直播间的那一套，横过来、iPad、折叠屏也一样，插件只给数据。接上例，把 `room.open(r)` 换成 `watch(r)`：
+
+```js
+async function watch(r) {
+  const info = await get('/room?id=' + r.id)
+  const room = lilite.live.room({
+    id: String(r.id), title: r.title, cover: r.image, area: info.area, startedAt: info.startedAt, url: 'https://live.example.com/' + r.id,
+    user: { id: info.hostId, name: r.subtitle, avatar: info.avatar, note: info.fans + ' 粉丝', followed: info.followed },
+    online: r.value, fans: info.top.slice(0, 3),
+    player: { lines: await lines(r.id), onRefreshSource: async ({ line }) => (await lines(r.id))[line ?? 0] },
+    emotes: () => get('/emotes'),                     // 点开表情时才取，可以返回 { '[笑哭]': 图片地址 }
+    canSend: info.signedIn, placeholder: info.signedIn ? '发个弹幕呗～' : '登录后发弹幕',
+    onInput: () => lilite.toast('先在设置里填登录信息'),   // canSend 是 false 时点输入框
+    onSend: async text => { const e = await post('/say', { room: r.id, text }); if (e.error) throw new Error(e.error) },
+    onFollow: on => post('/follow', { id: info.hostId, on }),
+    onLike: ({ count }) => post('/like', { room: r.id, count }),   // 连点合并成一次
+    tabs: [{ title: '主播', render: () => [{ text: info.about }] }, { title: '榜单', render: async () => [{ users: await get('/rank?id=' + r.id) }] }],
+    menu: [{ title: '举报', symbol: 'flag', action: () => lilite.open('https://live.example.com/report/' + r.id) }],
+  })
+  const chat = lilite.socket('wss://chat.example.com/' + r.id, {
+    json: true, heartbeat: { every: 30000, data: 'ping' },
+    onMessage(m) {
+      if (m.type === 'online') return room.update({ online: m.count })
+      room.chat.push({ name: m.user, text: m.text, avatar: m.face, badges: m.isAdmin ? [{ text: '房管', color: 'blue' }] : [], paid: m.price && { price: m.price, currency: '$' } })
+    },
+  })
+  room.closed.then(() => chat.close())
+}
+```
+
+- `room.chat.push` 的弹幕同时从画面上飘过；进房前的记录用 `push(list, { history: true })`，不飘。一次推很多条没关系，App 会合并着画。
+- 之后变了什么就 `room.update({ 只写变了的 })`；公告 `room.notice(…)`，弹幕上面放宝箱、抽奖这类小卡片用 `room.banner([…])`，播放器在 `room.player`。
+
+### 自己排版：整页自己画（116 以后）
+
+`{ box }` 就是 CSS 的 flex，`{ layers }` 是叠层；里面的字、图片没有卡片底色，写什么样就是什么样。下面是自己画的直播页：
+
+```js
+const page = lilite.page('直播', ({ params }, view) => [
+  { box: [
+    { icon: 'chevron.left', size: 18, weight: 'semibold', width: 36, height: 44, onTap: () => page.close() },
+    { image: params.face, square: 34, radius: 'full' },
+    { box: [{ text: params.name, size: 14, bold: true, lines: 1 }, { text: params.online + ' 人在看', size: 10, color: 'rgba(255,255,255,0.7)' }], gap: 2, flex: 1 },
+    { text: '关注', size: 13, bold: true, padding: [6, 14], radius: 'full', background: { gradient: ['#ff6699', '#ff9966'], angle: 90 }, onTap: follow },
+  ], direction: 'row', gap: 8, padding: [4, 12], safeArea: ['top'] },
+  { player: { id: 'live', type: 'live', url: params.url } },
+  { layers: [
+    { chat: 'room', player: 'live', composer: { placeholder: '说点什么', onSend: send } },
+    { box: [{ icon: 'gift.fill', size: 20, color: '#ffcc66' }, { text: '宝箱', size: 10 }], gap: 2, align: 'center', place: 'bottomRight', margin: { right: 12, bottom: 64 }, padding: 10, radius: 16, glass: true, onTap: openBox },
+  ], flex: 1, safeArea: ['bottom'] },
+], { bar: false, scroll: false, safeArea: false, dark: true, background: { gradient: ['#1b1f3b', '#0b0d1a'] } })
+```
+
+- 默认从上到下、左右拉满；`direction: 'row'` 从左到右、上下居中。`flex: 1` 占满剩下的，`{ spacer: true }` 把两边推开。图片要给 `width` / `height` / `square` 或 `ratio`。
+- `scroll: false` 的页面就是一个占满屏幕的竖排盒子，要滚的那块写 `scroll: true` 和 `flex: 1`；普通页面里也能直接放 `{ box }`。
+- App 自己的块也能放进盒子里，外观写在 `style` 里：`{ grid: list, style: { flex: 1 } }`。
+- `bar: false` 要自己画返回键；`safeArea: false` 时给最上面那块写 `safeArea: ['top']`、最下面那块写 `safeArea: ['bottom']`，别被状态栏和横条挡住。能点的东西至少 44×44。
+- 点赞数、在线人数这种常变的，给块写 `id`，用 `view.update(id, { text })` 改，不用整页重画；计时用 `{ since: 开始的时间戳 }`，自己会走。
+
+### 做一个自己的客户端：换掉首页、视频页和任何页面（116 以后）
+
+`lilite.ui.page(页面名, render, 选项)` 能整页换掉首页、动态、我的、搜索、视频页、番剧、直播间、刷视频、空间。数据用 `lilite.data`，现成的零件用 `lilite.kit`，返回的都是普通的块，想改哪里就改哪里：
+
+```js
+const { kit, data } = lilite, COLOR = '#00c2a8'
+let feed = [], page = 1, tab = 0
+const y = lilite.value('home-y', 0)                     // 跟着滚动走的数
+
+lilite.ui.page('home', async (s, view) => {
+  if (!feed.length || s.reason === 'refresh') feed = await data.popular({ page: page = 1 })
+  return [
+    { box: [{ text: '小站', size: 30, bold: true, color: COLOR }, { spacer: true }, { icon: 'magnifyingglass', size: 20, width: 44, height: 44, onTap: () => lilite.open({ search: '' }) }],
+      direction: 'row', padding: [0, 16], safeArea: ['top'], height: y.map([0, 60], [44, 0]), opacity: y.map([0, 50], [1, 0]) },   // 往下滚就收起
+    kit.tabs(['热门', '刷视频'], tab, i => { tab = i; view.refresh() }, { color: COLOR }),
+    tab === 0
+      ? { id: 'feed', cells: feed.map(v => kit.video(v)), columns: 2, gap: 8, waterfall: true, scroll: true, scrollY: y, flex: 1, padding: [4, 10],
+          onRefresh: () => { feed = [] }, more: async () => { const next = await data.popular({ page: ++page }); feed.push(...next); return next.map(v => kit.video(v)) } }
+      : { id: 'reel', pager: feed.map(v => ({ id: v.bvid, layers: [
+          { player: { id: 'r-' + v.bvid, bvid: v.bvid, controls: false, mini: 'none', cover: v.cover }, width: '100%', height: '100%' },
+          { box: [{ text: '@' + v.owner.name, bold: true }, { text: v.title, lines: 2 }, { seekbar: 'r-' + v.bvid, color: COLOR }], gap: 6, place: 'bottom', width: '100%', padding: 16, color: 'white' },
+        ] })), direction: 'vertical', flex: 1, background: 'black' },
+  ]
+}, { bar: false, scroll: false })
+
+lilite.ui.page('video', kit.videoPage({ color: COLOR, controls: kit.controls({ color: COLOR }) }), { bar: false, scroll: false, safeArea: false })
+```
+
+- 只想改一部分：`{ app: 'original' }` 是原来那页，放进盒子里，上下左右加自己的东西。App 的其它页面也能当零件：`{ app: 'comments', bvid }`、`{ app: 'space', mid }`。
+- 只想改卡片的样子：`lilite.ui.cell('video', v => kit.video(v, { radius: 16 }))`，App 里所有视频列表都跟着变；`'comment'`、`'dynamic'` 同理。
+- 换掉的页面出错或空着时，App 显示原来的页面；用户摇一摇手机能选「显示原来的页面」。
+
+### 播放器控制栏全部自己画（116 以后）
+
+`controls` 写成函数，状态一变就重画；进度条和时间用 `seekbar`、`clock`，自己会走，不用每秒重画：
+
+```js
+{ player: { id: 'p', bvid: 'BV1xx411c7mD', aspectRatio: '16:9', controls: (s, player) => !s.controls ? [] : [
+  { icon: s.playing ? 'pause.fill' : 'play.fill', size: 30, color: 'white', width: 64, height: 64, place: 'center', enter: 'scale', exit: 'fade', onTap: () => player.toggle() },
+  { box: [{ clock: '', show: 'both', size: 12, color: 'white' }, { seekbar: '', color: '#00c2a8', flex: 1 }, { text: s.speed + 'x', size: 13, color: 'white', padding: 8, onTap: () => player.setSpeed(s.speed >= 2 ? 1 : 2) }],
+    direction: 'row', gap: 10, place: 'bottom', width: '100%', padding: [8, 12], enter: 'up', exit: 'fade' },
+] } }
+```
+
+- 写 `bvid`（或 `epId`）就是 App 自己的播放内核；写 `url` 放别的网站的。App 视频页的控制栏用 `lilite.player.overlay(render, { place: 'controls' })` 换。
+- 单击显示隐藏、双击、长按倍速、滑动调节还是 App 的手势；不要就写 `gestures: false`，再用 `onTap`、`onPan` 自己做。
+- `mini: 'bar'`（或 `'window'`）：返回时接着在 App 的迷你条、小窗里放，点它回到这一页。也可以自己叫 `player.enterMini('window')`、`player.enterPiP()`。直播间页面 `lilite.live.room({ mini: 'bar', … })` 一样。
+
+### 手势和动画（116 以后）
+
+`lilite.value()` 是 App 自己在动的数，写进样式就跟着手指走，不经过插件，所以不卡：
+
+```js
+const x = lilite.value(0)
+{ text: '拖我', width: 110, height: 110, radius: 28, background: 'accent', offset: { x }, rotate: x.map([-200, 200], [-20, 20]), onPan: { x, min: -160, max: 160, snap: [-160, 0, 160], onEnd: e => lilite.device.haptic('light') } }
+```
+
+- 点一下就动：`x.to(160, 'spring')`。两次重画之间的变化写 `transition: 'spring'`；出现、消失写 `enter: 'up'`、`exit: 'fade'`；一直转写 `loop: { rotate: 360, duration: 8 }`。
+- 滚动联动：`cells` 和页面都能写 `scrollY: y`，再用 `y.map(…)` 让标题变小、背景变淡。
+- 画图：`{ canvas: pen => {…}, width: 300, height: 160 }` 写法同网页的 canvas；图标用 `{ path: 'M12 2…', viewBox: '0 0 24 24', fill: 'accent' }`。
+
 ## 常用 B站 接口（`lilite.bili.get` 的 path）
 
 都在 api.bilibili.com 上，返回 `{ code, message, data }`。
@@ -685,6 +903,10 @@ GM_addStyle('.ad-report, .right-side-bar { display: none !important; }')
 ## 出错了怎么办
 
 插件出错时，「设置 › 插件 › 这个插件 › 日志」会显示错误和行号，用户可以点「让 AI 助手修好」直接交给 App 里的助手，或点「复制给 AI」把错误、代码和当时的数据发给你。看到 `lilite.xxx 下没有 yyy` 这样的错误，按提示里给的名字改。
+
+- `lilite.xxx 下没有 yyy` 出现在标着「116 以后」的接口上，是轻哩版本旧，让用户先更新。
+- 提示「启动时出过问题，插件先停用了」：连着两次打开 App 不到 20 秒就闪退，所有插件会先停用。在「设置 › 插件」点「重新启用插件」，再检查插件一启动就做的事。
+- 换掉的页面不对劲：摇一摇手机，选「显示原来的页面」。
 
 
 ## API（lilite.d.ts）
@@ -783,6 +1005,10 @@ interface PlayerState {
   ready: boolean        // 画面已经出来
   width: number; height: number   // 画面像素
   error: string         // 播放失败的原因，没有时为 ''
+  controls: boolean     // 画面上的控制栏正显示着（竖屏刷视频里是没有清屏）
+  holding: boolean      // 正按住画面长按倍速
+  rateLocked: boolean   // 长按倍速锁定着
+  heldRate: number      // 长按或锁定的倍速，没有时为 0
 }
 
 /** 注册类函数的返回值。 */
@@ -838,13 +1064,24 @@ interface VideoPatch {
   title?: string        // 新标题
   cover?: string        // 新封面 https 地址
   badge?: string        // 卡片上的小标签（最多 12 个字），显示在推荐理由的位置，如 '已看过'、'4K'
+  mark?: VideoMark      // 116 以后：卡片外面的一圈边框和角上的字
+}
+/** 116 以后：视频卡片的标注。true 是彩色跑马灯边框，字符串再加一个角标；要细调就写对象。 */
+type VideoMark = true | string | {
+  border?: boolean | Color | Color[]   // 边框颜色，几个颜色就是渐变；false 不要边框
+  width?: number                       // 边框粗细，默认 2
+  run?: boolean                        // 灯光沿着边框跑，默认 true；用户开了「减弱动态效果」时不动
+  duration?: number                    // 跑一圈几秒，默认 3
+  radius?: number                      // 圆角
+  label?: string                       // 左上角的字，最多 12 个字
+  labelColor?: Color                   // 角标底色，默认用边框的第一个颜色
 }
 
 /** 评论旁边的小标签：一个字符串、{ text, color }，或它们的数组（最多 4 个）。返回 null/undefined/false 就没有标签。 */
 type CommentTag = string | { text: string; color?: Color }
 
-/** 颜色：名字或 '#rrggbb'。 */
-type Color = 'blue' | 'pink' | 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'purple' | 'indigo' | 'gray' | string
+/** 颜色：名字、'#rrggbb'、'#rrggbbaa' 或 'rgba(0,0,0,0.4)'。text、secondary、card、page、accent 跟着用户的主题和深浅色走。 */
+type Color = 'blue' | 'pink' | 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'purple' | 'indigo' | 'gray' | 'white' | 'black' | 'clear' | 'text' | 'secondary' | 'accent' | 'card' | 'page' | string
 
 /** 自己加的弹幕。time 是秒数或 '1:30' 这样的文字。 */
 interface NewDanmaku {
@@ -889,6 +1126,9 @@ type SlotName =
  * season 番剧详情（{ seasonId, title }）、article 专栏（{ id, opus }）、dynamic 动态详情（{ id }）、topic 话题（{ id, name }）、searchResults 搜索（{ query }）、listen 听视频、
  * myReplies 我的评论、toyHome Toy、settings 设置。
  */
+/** 116 以后能整页换掉的主要页面：home 首页、dynamics 动态、mine 我的、search 搜索（{ query }）、video 视频页（{ bvid, aid, cid }）、episode 番剧播放页（{ epId, seasonId }）、live 直播间（{ roomId }）、
+ * story 竖屏刷视频（{ bvid }）、space 空间（{ mid, name }）、relations 关注和粉丝（{ mid }）。摇一摇手机、或长按底栏，能选「显示原来的页面」。 */
+type WholePage = 'home' | 'dynamics' | 'mine' | 'search' | 'video' | 'episode' | 'live' | 'story' | 'space' | 'relations'
 type PageName = 'history' | 'favorites' | 'favorite' | 'later' | 'downloads' | 'subscriptions' | 'bangumi' | 'ranking' | 'liveHome' | 'inbox' | 'chat' | 'season'
   | 'article' | 'dynamic' | 'topic' | 'searchResults' | 'listen' | 'myReplies' | 'toyHome' | 'settings'
 
@@ -896,6 +1136,47 @@ type PageName = 'history' | 'favorites' | 'favorite' | 'later' | 'downloads' | '
 interface ToyState { slug: string; title: string; url: string; ready: boolean; speed: number; modded: boolean }
 interface ToyItem { slug: string; title: string; cover: string; author: string; mid: number; plays: number; url: string }
 interface ToyHits { total: number; items: { id: number; name: string; value: number; locked: boolean; rule: string }[] }
+
+/** 振动的种类，和轻哩自己振动的场合（见 device.haptics）。 */
+type Haptic = 'light' | 'medium' | 'heavy' | 'soft' | 'rigid' | 'selection' | 'success' | 'warning' | 'error'
+type HapticPlace = 'hold' | 'holdRate' | 'jump' | 'chapter' | 'level' | 'fullscreen' | 'like' | 'tab'
+
+/** 播放画面在哪里：inline 页面里的播放器，fullscreen 全屏，story 竖屏刷视频，live 直播间，mini 应用内小窗。 */
+type PlayerScene = 'inline' | 'fullscreen' | 'story' | 'live' | 'mini'
+/**
+ * 画面上的每一样东西（见 player.look）。
+ * 提示：cards 互动卡片（投票、关注、预约…），holdSpeed 长按倍速的提示，lockedSpeed 倍速已锁定的提示和底部「拖到此处锁定」，seek 滑动进度的时间提示，
+ * level 亮度、音量，preview 拖进度时的预览图，skip 空降助手的提示和跳过按钮，offer 接着看、选集这类提示，buffering 缓冲转圈，paused 竖屏的暂停图标，gif 录 GIF 的条。
+ * 视频自己的文字：danmaku 弹幕，captions 字幕，superChat 直播醒目留言。
+ * 控制栏：topBar 顶栏（statusRow 时间电量、title 标题单独管），bottomBar 底栏（progress 进度条单独管），centerKeys 画面中间的播放键，
+ * progressLine 控制栏收起后底边的细进度条，lockKey 锁屏键，zoomKey 还原缩放键，rotateKey 转屏键，shade 控制栏后面的暗影。
+ * 竖屏刷视频：storyTop 顶栏，storyAuthor 头像和昵称，storyTitle 标题，storySearch 猜你想搜，storyRail 右侧点赞评论那一列，storyBar 进度条，storyKeys 底部的键。
+ * 直播间：liveTop 顶栏和主播，liveChat 聊天，liveBar 底部输入栏。小窗：miniKeys 小窗的键。
+ */
+type PlayerPart = 'cards' | 'holdSpeed' | 'lockedSpeed' | 'seek' | 'level' | 'preview' | 'skip' | 'offer' | 'buffering' | 'paused' | 'gif'
+  | 'danmaku' | 'captions' | 'superChat' | 'topBar' | 'statusRow' | 'title' | 'bottomBar' | 'progress' | 'centerKeys' | 'progressLine'
+  | 'lockKey' | 'zoomKey' | 'rotateKey' | 'shade' | 'storyTop' | 'storyAuthor' | 'storyTitle' | 'storySearch' | 'storyRail' | 'storyBar' | 'storyKeys'
+  | 'liveTop' | 'liveChat' | 'liveBar' | 'miniKeys'
+/**
+ * 一样东西的样子：数字是不透明度（0–1），false 不显示，true 照旧，或写成对象。
+ * background 是底板自己的不透明度（字还是清楚的），只对有底板的有用：cards、holdSpeed、lockedSpeed、seek、level、skip、lockKey、zoomKey。
+ * x、y 是挪多少点（右、下为正），scale 是大小；danmaku、shade 只认不透明度。
+ */
+type PartLook = number | boolean | { opacity?: number; background?: number; scale?: number; x?: number; y?: number; hidden?: boolean }
+/** 画面上的手势（见 player.gestures）。没写的照旧，跟着 App 的设置走。 */
+interface TouchRules {
+  hold?: 'speed' | 'seek' | 'none'       // 按住不放：倍速（默认）、直接左右滑调进度（不加速）、什么都不做
+  holdDelay?: number                     // 按多久算长按，0.1–2 秒，默认 0.25
+  holdSeekAfter?: number | false         // 长按倍速时横着滑过多少点改成调进度，默认 50；false 不改
+  seekSpan?: 'video' | number            // 滑过整个画面宽走多远：整个视频，或多少秒
+  slide?: 'seek' | 'none'                // 左右滑：调进度，或什么都不做（竖屏刷视频里 'seek' 是整个画面都能滑，'none' 是只能拖进度条）
+  left?: 'brightness' | 'volume' | 'fullscreen' | 'none'     // 在画面左、中、右上下滑；只对 inline、fullscreen、live 有用
+  middle?: 'brightness' | 'volume' | 'fullscreen' | 'none'
+  right?: 'brightness' | 'volume' | 'fullscreen' | 'none'
+  pinch?: boolean                        // false：双指缩放不起作用
+  clear?: boolean                        // false：直播间右滑不清屏
+  rooms?: boolean                        // false：直播间上下滑不换房间
+}
 
 /** feed.filter 生效的位置。 */
 type FeedPlace = 'recommend' | 'popular' | 'following' | 'related' | 'ranking' | 'search' | 'portrait'
@@ -914,7 +1195,7 @@ type Block =
       menu?: { title: string; action: () => any; symbol?: string; color?: Color; destructive?: boolean }[] }  // 一行。image 方形缩略图，avatar 圆头像；badge 右侧小胶囊，跟 color 走，默认红；有 url/action 可点；menu 是长按菜单
   | { text: string }                                                          // 一段文字（独立卡片），支持 **粗体**、[链接](https://…)
   | { markdown: string }                                                      // 完整 Markdown：标题、列表、表格、代码块、引用
-  | { image: string; ratio?: number; action?: () => any }                     // 大图，ratio = 宽/高，默认 16/9
+  | { image: string; ratio?: number | string; action?: () => any }            // 大图，ratio = 宽/高（也可写 '16:9'），默认 16/9
   | { toggle: string; value: boolean; subtitle?: string; onChange: (on: boolean) => any }        // 开关
   | { button: string; action: () => any; primary?: boolean; destructive?: boolean; symbol?: string }  // 胶囊按钮；primary 是主色实心
   | { buttons: { title: string; action: () => any; primary?: boolean; destructive?: boolean; symbol?: string }[] }  // 一排按钮（最多 4 个）
@@ -929,9 +1210,346 @@ type Block =
   | { video: Video | object }                                                 // 一行视频（封面、标题、UP 主），点开播放
   | { videos: (Video | object)[]; style?: 'rows' | 'cards' }                  // 多个视频；'cards' 是首页那样的双列大卡片
   | { users: { mid: number; name: string; face?: string; subtitle?: string }[] }  // 用户列表（圆头像），点开空间
-  | { html: string; height?: number; onMessage?: (data: any) => any }         // 一块网页（见下）
+  | { html: string; id?: string; height?: Height; aspectRatio?: number | string; minHeight?: number; maxHeight?: number; onMessage?: (data: any) => any }  // 一块网页（见下）
+  | { web: string; id?: string; headers?: Record<string, string>; userAgent?: string; height?: Height; aspectRatio?: number | string; minHeight?: number; maxHeight?: number; onMessage?: (data: any) => any }  // 直接打开一个网址，域名要写在 @connect
   | { code: string }                                                          // 等宽代码块，带复制按钮
   | { empty: string; symbol?: string }                                        // 空状态：大图标 + 一句话
+  // 以下 116 以后才有，用 lilite.has('player.open') 判断。
+  | { player: PlayerOptions & { aspectRatio?: number | string; height?: Height } }  // 原生播放器，放在页面里（见 PlayerOptions）
+  | { grid: GridItem[]; columns?: number; aspectRatio?: number | string; round?: boolean; lines?: number; onTap?: (item: any) => any }  // 封面网格。不写 columns 按屏幕宽度自动排；round 圆形图；onTap 收到你写的那一项
+  | { chips: (string | { title: string; value: string | number })[]; value?: any; multiple?: boolean; wrap?: boolean; sticky?: boolean; onChange: (value: any) => any }  // 一排可横滑的筛选标签；multiple 多选，value 是数组；wrap 换行排
+  | { tabs: (string | { title: string; value?: string | number; content?: Block[] })[]; value?: string | number; sticky?: boolean; scrollable?: boolean; onChange?: (value: any) => any }  // 标签页。写了 content 就直接在本机切换，不重画页面
+  | { list: (string | ChatLine | Block)[]; id?: string; height?: Height; follow?: boolean; max?: number; spacing?: number }  // 自己滚动的列表，适合聊天、日志：新的在底下自动跟随，往回翻时不打扰；max 最多留几条
+  | { columns: Block[][]; minWidth?: number }                                 // 左右分栏；放不下（每栏不足 minWidth，默认 300）就上下排
+  | { comments: string | number | { oid: number; type: number }; height?: Height }  // App 自己的评论区：BV 号、av 号，或别的评论区
+  | { toolbar: { title: string; symbol?: string; action: () => any }[] }      // 页面右上角的按钮
+  | { loading: string | true }                                                // 转圈，可带一句话
+  | { space: number }                                                         // 空出多少点
+  | { more: () => Promise<Block[] | { items: any[]; more: boolean }>; into?: string; text?: string }  // 滚到这里时自动取下一页；into 是要接到哪个块后面（grid、list 的 id）
+  // 以下 116 以后才有，用 lilite.has('live.room') 判断。自己排版：盒子里的东西没有卡片底色，长什么样全由你写。
+  | BoxBlock
+  | (Style & Touch & { layers: (Block | string)[] })                          // 叠在一起的几层，先写的在下面；每层默认铺满，写 place 就按自己的大小放在那个角落
+  | (Style & Touch & { spans: (string | (TextStyle & { text?: string; symbol?: string; url?: string }))[]; selectable?: boolean })  // 一段文字里混着不同的颜色、字号、图标、链接
+  | (Style & Touch & ({ since: number } | { until: number }))                 // 自己走的计时：从那一刻起多久，或还剩多久（毫秒时间戳）
+  | (Style & Touch & { icon: string })                                        // 一个 SF Symbols 图标，size、color 随你
+  | (Style & Touch & { live: LiveValue; format?: 'clock' | 'percent' | 'count'; digits?: number; prefix?: string; suffix?: string })  // 跟着 lilite.value 走的数字
+  | (Style & Touch & { path: string; viewBox?: string; fill?: Ground; stroke?: Color; strokeWidth?: number; trim?: number | LiveValue | [number, number]; dash?: number[]; lineCap?: 'round' | 'butt' })  // 矢量图，path 是 SVG 的 d；trim 只画到哪，可以动
+  | (Style & Touch & { canvas: (pen: Pen, size: { width: number; height: number }) => void; drawWidth?: number; drawHeight?: number })  // 画布，写法同网页的 canvas
+  | (Style & { cells: (Block | string)[]; columns?: number; minColumnWidth?: number; gap?: number; lineGap?: number; waterfall?: boolean; direction?: 'horizontal'; scroll?: boolean; follow?: boolean
+      scrollY?: LiveValue; onScroll?: (y: number) => any; onRefresh?: () => any; more?: () => Promise<any[] | null> })  // 长列表、网格、瀑布流，每格自己画，几千条也不卡；格子写 sticky: true 就停在顶上；more 返回后面几格，空的就是到底
+  | (Style & { pager: (Block | string)[]; direction?: 'horizontal' | 'vertical'; index?: number; gap?: number; scroll?: boolean; position?: LiveValue; onChange?: (index: number) => any; more?: () => Promise<any[] | null> })  // 一次翻一整页；vertical 就是竖着刷的视频，只有当前这页的播放器在放
+  | (Style & { seekbar: string; trackColor?: Color; bufferColor?: Color; thickness?: number; knob?: number | false; onStart?: (t: number) => any; onChange?: (t: number) => any; onEnd?: (t: number) => any })  // 进度条，值是播放器的 id；写在 controls 里时用 ''
+  | (Style & { clock: string; show?: 'position' | 'duration' | 'remaining' | 'both' })  // 播放器的时间，自己会走
+  | (Style & { app: AppPart; bar?: boolean; [option: string]: any })          // App 自己的页面当零件，例如 { app: 'comments', bvid }；整页被换掉时 { app: 'original' } 是原来那页
+  | (Style & { field: string; value?: string; secure?: boolean; multiline?: boolean; focus?: boolean; clearOnSubmit?: boolean
+      keyboard?: 'number' | 'decimal' | 'url' | 'email'; returnKey?: 'search' | 'send' | 'go' | 'next' | 'done'; onChange?: (text: string) => any; onSubmit?: (text: string) => any })  // 裸输入框，field 是占位的字
+  | (Style & { spacer: true | number })                                       // 把两边的东西推开
+  | (Style & { chat: string; empty?: string; bubbles?: boolean; height?: Height; player?: string; composer?: Composer; onTap?: (message: any, part: 'text' | 'user' | 'reply') => any })  // App 直播间那样的弹幕列表，chat 是它的 id，用 lilite.live.chat(id) 往里加；player 是同时飘过弹幕的播放器 id
+  | { composer: Composer }                                                    // 直播间底下的输入栏，单独用
+  | { page: PageLook }                                                        // 这个页面本身长什么样，和 lilite.page 的选项一样，可以随时换
+
+/**
+ * 一个盒子，里面的东西怎么排和 CSS 的 flex 一样。默认从上到下、左右拉满；direction: 'row' 从左到右、上下居中。
+ * @example { box: [{ image: face, square: 36, radius: 'full' }, { box: [{ text: name, size: 15, bold: true }, { text: '1.2 万人在看', size: 11, color: 'secondary' }], flex: 1 }, { text: '关注', padding: [6, 14], background: 'accent', color: 'white', radius: 'full', onTap: follow }], direction: 'row', gap: 10, padding: 12 }
+ */
+type BoxBlock = Style & Touch & { box: (Block | string)[]; direction?: 'column' | 'row' | 'wrap' | 'layers'; gap?: number; lineGap?: number
+  align?: 'start' | 'center' | 'end' | 'stretch' | 'baseline'; justify?: 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly'
+  scroll?: boolean | 'horizontal' | 'vertical' | 'both'; paging?: boolean; follow?: boolean }  // follow：有新内容时停在最后
+/** App 的页面，后面是它要的字段：video(bvid)、story(bvid)、episode(epId)、season(seasonId)、space(mid)、live(roomId)、dynamic(id)、article(id)、topic(id)、favorite(id)、fans(mid)、follows(mid)、search(keyword)、comments(bvid 或 oid、type)、music(id)、toy(slug)、url(url)。 */
+type AppPart = 'original' | 'video' | 'story' | 'episode' | 'season' | 'space' | 'live' | 'dynamic' | 'article' | 'topic' | 'favorite' | 'fans' | 'follows' | 'search' | 'comments' | 'music' | 'toy' | 'url'
+/** 画布的笔，名字和网页的 CanvasRenderingContext2D 一样；另有 path(d) 画 SVG 路径、blur(n)、shadow(半径, x, y, 颜色)。颜色也能写 'text'、'accent'。 */
+type Pen = any
+type Size = number | string   // 点数，或 '50%'
+type Sides = number | [number, number] | [number, number, number, number] | { top?: number; left?: number; bottom?: number; right?: number }  // 数组的顺序和 CSS 一样：上下、左右；上、右、下、左
+type Ground = Color | { gradient: Color[]; angle?: number } | { image: string; blur?: number; dim?: number } | Ground[]  // 纯色、渐变（180 是从上到下）、图片，或几样叠着
+/** 文字的样子。写在盒子上时，里面的字都跟着它。 */
+interface TextStyle { color?: Color; size?: number; weight?: 'light' | 'regular' | 'medium' | 'semibold' | 'bold' | 'heavy' | number; bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean
+  font?: 'rounded' | 'mono' | 'serif'; digits?: boolean; textAlign?: 'left' | 'center' | 'right'; lines?: number; lineSpacing?: number; letterSpacing?: number; minScale?: number; textShadow?: boolean }
+/** 样子和位置。盒子、文字、图片、图标上直接写；App 自己的块（title 行、grid、player…）写在 style 里，例如 { title: '设置', style: { background: '#222' } }，给了 style 就没有卡片底色。 */
+interface Style extends TextStyle { style?: Style
+  width?: Size; height?: any; square?: number; minWidth?: Size; maxWidth?: Size; minHeight?: Size; maxHeight?: Size; ratio?: number | string   // ratio = 宽/高
+  flex?: number; grow?: number; shrink?: number; alignSelf?: 'start' | 'center' | 'end' | 'stretch'   // flex: 1 占满剩下的
+  padding?: Sides; paddingHorizontal?: number; paddingVertical?: number; margin?: Sides
+  place?: 'topLeft' | 'top' | 'topRight' | 'left' | 'center' | 'right' | 'bottomLeft' | 'bottom' | 'bottomRight'   // 在 layers 里放哪
+  position?: 'absolute'; top?: Size; left?: Size; bottom?: Size; right?: Size; zIndex?: number   // 不占位置，离边多远
+  background?: Ground; glass?: boolean | Color; radius?: number | 'full' | [number, number, number, number]
+  border?: Color | { color?: Color; width?: number }; shadow?: boolean | { color?: Color; radius?: number; x?: number; y?: number }
+  opacity?: number; rotate?: number; scale?: number; blur?: number; offset?: [number, number]; clip?: boolean; hidden?: boolean; touch?: boolean   // touch: false 点不到
+  fit?: 'cover' | 'contain'   // 图片：裁满，还是整张放进去
+  safeArea?: boolean | ('top' | 'bottom' | 'left' | 'right')[]   // 页面写了 safeArea: false 时，让开状态栏、底部横条
+  // 动画。opacity、scale、scaleX、scaleY、rotate、rotateX、rotateY、blur、offset 的 x 和 y、width、height、top、left、bottom、right 都能写 LiveValue，跟着手指、滚动走，不重画页面。
+  transition?: Motion; enter?: Passage | Passage[]; exit?: Passage | Passage[]   // transition：重画后从旧样子过渡到新样子；enter、exit：出现和消失
+  loop?: { rotate?: number; scale?: number; opacity?: number; x?: number; y?: number; duration?: number; reverse?: boolean; on?: boolean } }   // 一直重复，on: false 停在原处
+type Passage = 'fade' | 'scale' | 'pop' | 'up' | 'down' | 'left' | 'right' | 'rise' | 'blur' | 'none'
+type Motion = 'spring' | 'bouncy' | 'ease' | 'easeIn' | 'easeOut' | 'linear' | 'none' | number | { type?: string; duration?: number; bounce?: number; delay?: number; repeat?: number | true; reverse?: boolean }
+interface Touch { onTap?: () => any; onDoubleTap?: (at: { x: number; y: number }) => any; onLongPress?: () => any; url?: string
+  onSwipe?: (way: 'left' | 'right' | 'up' | 'down') => any
+  /** 拖动：x、y 是跟着手指走的 LiveValue；min、max 是范围，过了会有阻力；snap 是松手后停在哪几处。 */
+  onPan?: { x?: LiveValue; y?: LiveValue; min?: number; max?: number; minX?: number; maxX?: number; minY?: number; maxY?: number; snap?: number[]; snapX?: number[]; snapY?: number[]; rubber?: boolean
+    onStart?: (at: any) => any; onMove?: (at: any) => any; onEnd?: (at: { x: number; y: number; velocityX: number; velocityY: number; direction: string; valueX?: number; valueY?: number }) => any } | ((at: any) => any)
+  onPinch?: { value?: LiveValue; min?: number; max?: number; back?: boolean; onMove?: (at: any) => any; onEnd?: (at: { scale: number }) => any } | ((at: { scale: number }) => any)
+  onRotate?: { value?: LiveValue; back?: boolean; onMove?: (at: any) => any; onEnd?: (at: { angle: number }) => any } | ((at: { angle: number }) => any) }
+/** lilite.value(0)：App 自己在动的数。直接写进样式里，手指、滚动、动画改它时画面跟着变，不用重画页面。 */
+interface LiveValue { readonly value: number
+  set(next: number): LiveValue
+  to(next: number, motion?: Motion): LiveValue
+  /** 按一段算成另一段。 @example opacity: y.map([0, 200], [1, 0]) */
+  map(from: number[], to: number[], options?: { extend?: boolean }): LiveValue
+  onChange(fn: (now: number) => any): Handle
+  remove(): void }
+
+/** 直播间的输入栏。没写 onSend 时只显示 placeholder，点一下叫 onTap（例如去登录）。写了 onLike、onDanmaku 才有点赞、弹幕开关。 */
+interface Composer { placeholder?: string; onSend?: (text: string, detail: { emote?: { id: string; text: string; url: string } }) => any; onLike?: (count: number) => any; onDanmaku?: (on: boolean) => any; onTap?: () => any
+  danmaku?: boolean; emotes?: Emotes | (() => Promise<Emotes>); menu?: MenuKey[] }
+interface MenuKey { title: string; action: () => any; symbol?: string; destructive?: boolean }
+/** 表情：{ '[笑哭]': 图片地址 }，或几组。sticker 组里的点一下就发出去，别的插进正在写的字里。 */
+type Emotes = Record<string, string> | { title: string; sticker?: boolean; cover?: string; items: { text: string; url: string; id?: string; width?: number; height?: number; locked?: boolean }[] }[]
+
+/** 整个页面的样子。bar: false 没有导航栏（自己画返回键，点了 page.close()）；scroll: false 整页不滚，像一个占满屏幕的竖排盒子；safeArea: false 画到状态栏底下。 */
+interface PageLook { scrollY?: LiveValue; bar?: boolean; scroll?: boolean; safeArea?: boolean; statusBar?: 'light' | 'hidden'; dark?: boolean; background?: Ground; padding?: Sides; spacing?: number }
+
+/** 直播间里的一条。name、color 写在最前面；paid 是付费留言（醒目留言的样子）。danmaku: false 不从画面上飘过。 */
+interface LiveLine { text?: string; name?: string; id?: string | number; avatar?: string; nameColor?: Color; textColor?: Color; background?: Color; highlight?: boolean; mine?: boolean; reply?: string
+  badges?: (string | { text: string; color?: Color } | { image: string; ratio?: number | string })[]; medal?: string | { name: string; level?: number }
+  emotes?: Record<string, string>; sticker?: string | { url: string; ratio?: number | string }; paid?: number | { price: number; currency?: string; label?: string; color?: Color }
+  danmaku?: boolean | { text?: string; color?: Color; mode?: 'scroll' | 'top' | 'bottom' } }
+/** 一个弹幕列表。同一个 id 在哪都是同一个。 */
+interface LiveChat { readonly id: string
+  /** 加在最后；history: true 是进来之前的，不从画面上飘过。 @example chat.push({ name: '小明', text: '来了[笑哭]', badges: ['房管'] }) */
+  push(messages: string | LiveLine | (string | LiveLine)[], options?: { history?: boolean }): void
+  set(messages: (string | LiveLine)[]): void
+  remove(ids: string | number | (string | number)[]): void
+  clear(): void
+  /** 文字里的 [笑哭] 换成图片。 */
+  emotes(map: Record<string, string | { url: string; ratio?: number | string }>): void }
+
+interface LiveRoomOptions {
+  id?: string                       // 同一个 id 再开一次就是更新它
+  title?: string; cover?: string; area?: string; facts?: string[]; startedAt?: number | Date   // facts 是标题下面的小胶囊
+  user?: { id?: string | number; name: string; avatar?: string; note?: string; followed?: boolean }
+  online?: string | number; fans?: (string | { name?: string; avatar: string })[]   // 右上角的人数和前三名
+  player?: PlayerOptions            // 画面。竖着的直播自动铺满屏幕
+  mini?: boolean | 'bar' | 'window' | 'none'   // 返回时接着在迷你条或小窗里放，同 PlayerOptions
+  messages?: (string | LiveLine)[]; empty?: string; showChat?: boolean; notice?: string; banner?: Block[]   // notice 是弹幕上面的公告，banner 是那里的几个块
+  tabs?: ({ title: string; render?: (state: PageState, view: PageView) => Block[] | Promise<Block[]>; content?: Block[] } & PageOptions)[]   // 互动旁边的分页
+  menu?: MenuKey[]; url?: string    // 「更多」里的几项；url 是分享用的链接
+  placeholder?: string; canSend?: boolean; canLike?: boolean; emotes?: Emotes | (() => Promise<Emotes>); likeImages?: string[]; danmaku?: boolean   // canSend: false 时点输入框叫 onInput
+  /** 发一条。返回 false 或抛错就是没发出去，抛的那句话给用户看。 */
+  onSend?(text: string, detail: { emote?: { id: string; text: string; url: string } }): any
+  onFollow?(follow: boolean): any   // 返回 false 就不变
+  onLike?(detail: { count: number }): any
+  onUser?(): any; onFans?(): any; onInput?(): any
+  onMessage?(detail: { message: LiveLine; part: 'text' | 'user' | 'reply' }): any
+  onTab?(detail: { index: number; title: string }): any
+  onDanmaku?(detail: { on: boolean }): any
+  onClose?(): any
+}
+interface LiveRoomHandle { readonly id: string; readonly player: OwnPlayer; readonly chat: LiveChat; readonly closed: Promise<void>
+  update(change: LiveRoomOptions): void
+  notice(text: string | null): void
+  banner(blocks: Block[] | null): void
+  mini(way?: 'window' | 'bar'): void   // 现在就缩成小窗或迷你条
+  focus(): void                     // 弹出键盘
+  selectTab(index: number): void
+  on(event: 'like' | 'user' | 'fans' | 'message' | 'danmaku' | 'input' | 'tab' | 'close', fn: (detail: any) => any): Handle
+  close(): void }
+
+/** 每个块都可以加：id（之后用 page.update(id, …) 改它）、sticky: true（固定在页面顶上，不随页面滚动；适合播放器、chips、tabs）。 */
+type Height = number | 'auto' | 'fill'  // 'fill' 占满页面剩下的高度，旋转、分屏、转全屏都会跟着变
+interface GridItem { id?: string | number; title?: string; subtitle?: string; image?: string; avatar?: string; badge?: string; value?: string; note?: string; color?: Color; url?: string; action?: () => any; [key: string]: any }
+interface ChatLine { text: string; name?: string; color?: Color; badge?: string; avatar?: string; action?: () => any }
+
+/** 改已经画在屏幕上的块，不重画整页：视频不断、网页不重载、滚动位置不变。id 是你在块里写的 id。 */
+interface BlockEditor {
+  /** 改一个块的几个字段。 @example page.update('head', { subtitle: '在线 1.2 万' }) */
+  update(id: string, change: Record<string, any>): void
+  /** 接在后面：给 grid、list、videos 等写它的 id 和新的几项；不写 id 就是接在页面最后。 @example page.append('chat', [{ name: '小明', text: '你好' }]) */
+  append(id: string, items: any): void
+  append(blocks: Block | Block[]): void
+  prepend(id: string, items: any): void
+  prepend(blocks: Block | Block[]): void
+  replace(id: string, blocks: Block | Block[]): void
+  insertBefore(id: string, blocks: Block | Block[]): void
+  insertAfter(id: string, blocks: Block | Block[]): void
+  remove(id: string): void
+  scrollTo(id: string): void
+}
+
+/** 页面现在的大小，单位是点。 */
+interface Layout { width: number; height: number; availableWidth: number; availableHeight: number; safeAreaTop: number; safeAreaBottom: number
+  safeArea: { top: number; bottom: number; left: number; right: number }; orientation: 'portrait' | 'landscape'; landscape: boolean; compact: boolean }
+
+/** 屏幕上的一个页面。每打开一次就有一个，关掉后它名下的计时器、请求、连接自动停掉。 */
+interface PageView extends BlockEditor {
+  readonly id: string
+  readonly layout: Layout
+  /** page.open(params) 传进来的东西。 */
+  readonly params: any
+  readonly visible: boolean
+  readonly closed: boolean
+  /** 页面关掉时会中止，可以交给 fetch。 */
+  readonly signal: AbortSignal
+  /** 每隔多少毫秒做一次，等上一次做完才算下一次；页面看不见时暂停（always: true 不暂停），关掉就停。 */
+  every(ms: number, run: (view: PageView) => any, options?: { immediate?: boolean; always?: boolean }): Handle
+  after(ms: number, run: (view: PageView) => any): Handle
+  /** 页面关掉就取消的请求和连接。 */
+  fetch: typeof fetch
+  socket: typeof lilite.socket
+  /** 交给页面管的东西（播放器、Handle、函数…）：页面关掉时替你 destroy / close / remove。 */
+  own<T>(thing: T): T
+  refresh(): void
+  close(): void
+}
+
+/** 页面、面板通用的选项。回调都收到 (view, layout)。 */
+interface PageOptions extends PageLook {
+  /** 打开时一次，适合开始连接、计时。 */
+  onOpen?(view: PageView, layout: Layout): any
+  /** 每次看得见、看不见（推进下一页、切栏目、退到后台也算）。 */
+  onAppear?(view: PageView, layout: Layout): any
+  onDisappear?(view: PageView, layout: Layout): any
+  /** 旋转、分屏、展开折叠后大小变了。 */
+  onResize?(view: PageView, layout: Layout): any
+  /** 真的关掉了。onDispose 是同一个意思，在 onClose 之后。 */
+  onClose?(view: PageView, layout: Layout): any
+  onDispose?(view: PageView, layout: Layout): any
+  /**
+   * 分页列表：写了 onLoad 就不用 render。第一页由 onLoad 返回完整的页面；滚到底自动叫 onLoadMore（page 从 2 开始），返回下一页的几项，
+   * 返回 null 或空数组就到底了；into 是接到哪个块（grid、list、videos 的 id）后面；onRefresh 是下拉刷新前先做的事。
+   */
+  onLoad?(state: PageState, view: PageView): Block[] | Promise<Block[]>
+  onLoadMore?(state: PageState & { page: number }, view: PageView): any
+  onRefresh?(state: PageState, view: PageView): any
+  into?: string
+}
+/** render 收到的第一个参数。reason：'open' 第一次、'return' 从下一页回来、'refresh' 下拉、'action' 按了页面里的按钮、'search' 搜索。 */
+interface PageState { query: string; params: any; reason: string; page: number; view: PageView }
+
+/** 播放器从哪里放。url 支持 HTTP-FLV、HLS（m3u8）、MP4、MKV、TS 等；path 是插件文件夹里的文件。域名要写在 @connect。 */
+interface PlayerSource {
+  url?: string
+  path?: string
+  headers?: Record<string, string>   // Referer、User-Agent、Cookie 都可以
+  audio?: string                     // 声音是另一路时写它的地址（DASH 的音视频分开）
+  start?: number | string            // 从第几秒开始
+}
+interface PlayerOptions extends PlayerSource {
+  id?: string                        // 之后用 lilite.player.get(id) 找到它
+  // 116 以后：不写 url，写 B站 的视频或番剧，就是 App 自己的播放内核，画质、弹幕、字幕、续播、记录都有。
+  bvid?: string; aid?: number; cid?: number; page?: number; epId?: number
+  type?: 'live' | 'video'            // 直播：没有进度条，断了自动重连，退后台回来接着最新的
+  title?: string; artist?: string; cover?: string
+  autoplay?: boolean; muted?: boolean; volume?: number; speed?: number
+  controls?: boolean | ((state: OwnPlayerState, player: OwnPlayer) => Block[])   // false：只要画面；116 以后可以写函数，控制栏全部自己画（现成的有 lilite.kit.controls）
+  gestures?: boolean                 // false：不要 App 的双击、长按倍速、滑动调节
+  mini?: boolean | 'bar' | 'window' | 'none'   // 116 以后：返回时接着在 App 的迷你条（bar）或小窗（window）里放，点它回到这一页、带着原来的参数；不写跟着用户的设置
+  pip?: boolean; fullscreen?: boolean  // false：不给画中画、全屏按钮
+  hdr?: boolean
+  qualities?: PlayerChoice[]; quality?: string   // 控制栏里的画质；选中后放它的 url，没写 url 就问 onSelectQuality
+  lines?: PlayerChoice[]; line?: string          // 线路，同上；这一条放不了会自动换下一条
+  danmaku?: boolean | DanmakuLook
+  onRefreshSource?: (info: { reason: string; url: string; quality: string | null; line: string | null }) => PlayerSource | string | null | Promise<PlayerSource | string | null>
+  onSelectQuality?: (id: string) => PlayerSource | string | null | Promise<PlayerSource | string | null>
+  onSelectLine?: (id: string) => PlayerSource | string | null | Promise<PlayerSource | string | null>
+  on?: { [event in PlayerEvent]?: (detail: any, player: OwnPlayer) => any }
+}
+interface PlayerChoice extends PlayerSource { id: string | number; title: string }
+/** 不写的跟着用户自己的弹幕设置。area 占屏幕上方多少（0.1–1），speed 0.5–2，fontSize 是点，stroke 描边 0–5，weight 1–9。 */
+interface DanmakuLook { enabled?: boolean; opacity?: number; speed?: number; area?: number; fontSize?: number; preventOverlap?: boolean; merge?: boolean; stroke?: number; weight?: number; scroll?: boolean; top?: boolean; bottom?: boolean }
+interface DanmakuLine { text: string; color?: Color; mode?: 'scroll' | 'top' | 'bottom'; size?: number; time?: number | string }
+/**
+ * loading 开始取、ready 出画面（width、height）、playing、paused、buffering 缓冲、stalled 卡住、reconnect 正在重连、ended 放完、stopped、error（message）、
+ * time（每秒一次，time、duration）、seek、rateChange、sizeChange、fullscreenChange、pipChange（on）、qualityChange、lineChange（id、title）、
+ * next / previous（写了才有上一个、下一个按钮）、close（离开页面或关掉全屏）。
+ */
+type PlayerEvent = 'loading' | 'ready' | 'playing' | 'paused' | 'buffering' | 'stalled' | 'reconnect' | 'ended' | 'stopped' | 'error' | 'time' | 'seek' | 'rateChange' | 'sizeChange'
+  | 'fullscreenChange' | 'pipChange' | 'qualityChange' | 'lineChange' | 'danmakuChange' | 'miniChange' | 'next' | 'previous' | 'close'
+/** controls 收到的，getState() 也是它。controls 表示控制栏现在该不该显示（点一下画面切换，3 秒自己收起）。 */
+interface OwnPlayerState { id: string; state: string; controls: boolean; playing: boolean; time: number; duration: number; buffered: number; live: boolean; width: number; height: number; speed: number; muted: boolean; volume: number
+  fullscreen: boolean; pip: boolean; mini?: boolean; danmaku: boolean; quality: string; qualities: { id: string; title: string }[]; title: string; error: string | null; safeArea: { top: number; left: number; bottom: number; right: number }; [key: string]: any }
+/** 插件自己的播放器：播放、控制栏、手势、全屏、画中画、后台播放、弹幕、锁屏信息都由 App 做。 */
+interface OwnPlayer {
+  readonly id: string
+  on(event: PlayerEvent, fn: (detail: any, player: OwnPlayer) => any): Handle
+  once(event: PlayerEvent): Promise<any>
+  once(event: PlayerEvent, fn: (detail: any) => any): Handle
+  off(event: PlayerEvent, fn?: Function): void
+  play(): void; pause(): void; toggle(): void; stop(): void
+  /** 从头再连一次，会先问 onRefreshSource。 */
+  retry(): void
+  seek(time: number | string): void
+  setSpeed(speed: number): void
+  setMuted(on: boolean): void
+  setVolume(volume: number): void
+  setFit(fit: 'contain' | 'cover' | '4:3' | '16:9'): void
+  enterFullscreen(): void; exitFullscreen(): void
+  enterPiP(): void; exitPiP(): void
+  /** 缩成 App 的小窗或底部迷你条，页面跟着退回去；exitMini 回到页面，{ close: true } 就是关掉。 */
+  enterMini(way?: 'window' | 'bar'): void; exitMini(options?: { close?: boolean }): void
+  showControls(on?: boolean): void
+  /** 换一个地址，画面留着直到新的出来；keepPosition 从现在的时间接着放。 */
+  setSource(source: string | PlayerSource, options?: { keepPosition?: boolean; quality?: string; line?: string }): void
+  /** 改标题、封面、按钮这些，不动正在放的。 */
+  set(options: Partial<PlayerOptions>): void
+  setQualities(list: PlayerChoice[], current?: string): void
+  setQuality(id: string): void
+  setLines(list: PlayerChoice[], current?: string): void
+  setLine(id: string): void
+  /** 地址过期、放不了、断线重连前来问新地址。line、quality 是现在用的那条线路、那档画质的 id，reason 是出错原因（用户点「重新连接」时是 'retry'）。返回 null 就还用原来的；给的地址跟刚才一样，App 会自己换下一条线路。 */
+  onRefreshSource(fn: (info: { reason: string; url: string; quality: string | null; line: string | null }) => PlayerSource | string | null | Promise<PlayerSource | string | null>): OwnPlayer
+  onSelectQuality(fn: (id: string) => any): OwnPlayer
+  onSelectLine(fn: (id: string) => any): OwnPlayer
+  danmaku: {
+    /** 现在就飞过去，适合直播。 */
+    send(line: string | DanmakuLine, options?: Partial<DanmakuLine>): void
+    sendBatch(lines: (string | DanmakuLine)[]): void
+    /** 整部视频的弹幕，每条写 time（秒）。append: true 是加上，不是换掉。 */
+    load(lines: DanmakuLine[], options?: { append?: boolean }): void
+    configure(look: DanmakuLook): void
+    show(): void; hide(): void; clear(): void
+  }
+  getState(): Promise<any>
+  /** 看播放情况：width、height、codec、fps、bitrate、audioCodec、bufferDuration、isLive、hdr、hardwareDecoding、droppedFrames、format，加上 getState 的全部。 */
+  getInfo(): Promise<any>
+  /** 文件里的音轨、画面、字幕。setTrack('audio', id) 切换，setTrack('subtitle', null) 关掉。 */
+  getTracks(): Promise<{ id: number; type: 'video' | 'audio' | 'subtitle'; title: string; language: string; codec: string; selected: boolean }[]>
+  setTrack(type: 'video' | 'audio' | 'subtitle', id: number | null): void
+  /** 加字幕：网址、SRT / VTT / ASS 文字或 cues；null 关掉。 */
+  setSubtitle(subtitle: string | { title?: string; url?: string; text?: string; cues?: { from: number; to: number; text: string }[] } | null): Promise<any>
+  capture(options?: { width?: number; format?: 'jpg' | 'png' }): Promise<ArrayBuffer>
+  /** 关掉。页面里的播放器离开页面会自己关，不用管。 */
+  destroy(): void
+}
+
+/** { html } 和 { web } 那块网页的另一头。网页里对应的是 window.lilite。 */
+interface WebPage {
+  /** 网页里用 lilite.onMessage(fn) 收。 */
+  postMessage(data: any): void
+  /** 有名字的消息，网页里用 lilite.on(name, fn) 收。攒在一起送，一秒几百条也不卡。 */
+  emit(event: string, data?: any): void
+  /** 字节，网页里用 lilite.onBinary(fn) 收，得到 ArrayBuffer。 */
+  postBinary(data: ArrayBuffer | Uint8Array | Blob, label?: string): void
+  onMessage(fn: (data: any) => any): Handle
+  onBinary(fn: (data: ArrayBuffer, label: string | null) => any): Handle
+  on(event: string, fn: (data: any) => any): Handle
+  /** 在网页里运行，返回它的结果。 @example await lilite.webview('w').run(a => document.title + a, '!') */
+  run(code: string | ((...args: any[]) => any), ...args: any[]): Promise<any>
+  /** 网页加载好。没好之前发的消息会留着，好了再送。 */
+  ready(): Promise<boolean>
+  reload(): void
+}
+
+interface Socket {
+  readonly state: 'connecting' | 'open' | 'waiting' | 'closed'
+  /** 还没连上时先留着，连上再发。 */
+  send(data: string | ArrayBuffer | Uint8Array): void
+  on(event: 'open' | 'message' | 'close' | 'error' | 'state', fn: (...args: any[]) => any): Handle
+  reconnect(): void
+  close(code?: number, reason?: string): void
+}
+interface Queue { add<T>(job: () => Promise<T> | T): Promise<T>; map<A, B>(list: A[], fn: (item: A, index: number) => Promise<B> | B): Promise<B[]>; clear(): void; done(): Promise<void>; readonly size: number }
+type Retry = number | boolean | { times?: number; delay?: number; factor?: number; maxDelay?: number; when?: (error: any, times: number) => boolean }
+type Bytes = string | ArrayBuffer | Uint8Array | Blob | number[]
 
 // html 块：完整的网页（可以有 <style>、<script>、canvas、SVG、CSS 动画），背景透明，自动适应深色模式（用 CSS 的
 // prefers-color-scheme）。不写 height 时按内容自动调高；页面里只有这一个 html 块且没写 height 时，它铺满整个页面（适合游戏、可视化）。
@@ -939,6 +1557,9 @@ type Block =
 //   await window.lilite.post(data)   把 data 交给这一块的 onMessage(data)，得到它的返回值（只能是 JSON）
 //   window.lilite.open(url)          在 App 里打开链接
 //   window.lilite.toast(text)        小提示
+// 两头随时可以互相说话（116 以后）：网页里 lilite.postMessage(data)、lilite.emit(name, data)、lilite.postBinary(buffer) 发出去，
+// lilite.onMessage(fn)、lilite.on(name, fn)、lilite.onBinary(fn) 收；插件这头是 lilite.webview(块的 id)（见 WebPage）。
+// 高频数据用 emit / append，不要反复重画整个 html。图片、视频文件可以用 lilite.files.url(path) 的地址。
 // 网页不能联网加载脚本（没有 lilite.bili），要数据就在 onMessage 里用 lilite.bili.get 取了返回给网页。
 // 颜色用 App 当前主题的 CSS 变量，深浅色自动切换：var(--lilite-accent) 主题色、--lilite-text 文字、--lilite-secondary 次要文字、
 // --lilite-card 卡片底、--lilite-page 页面底、--lilite-separator 分割线。不要写死颜色。
@@ -954,6 +1575,11 @@ interface SettingSpec {
   multiline?: boolean   // 多行文字
 }
 
+type SheetHeight = 'medium' | 'large' | 'full' | number
+/** open(params) 打开页面；close() 关掉它；views 是现在开着的。remove() 不写 id 是撤掉整个页面，写 id 是去掉一个块。 */
+interface PageHandle extends BlockEditor { title: string; readonly views: PageView[]; open(params?: any): void; refresh(): void; close(): void
+  update(change: { title?: string; symbol?: string; color?: Color; hidden?: boolean }): void; update(id: string, change: Record<string, any>): void; remove(id?: string): void }
+
 declare const lilite: {
   /** 插件自己的信息。 */
   plugin: { id: string; name: string; version: string }
@@ -968,10 +1594,11 @@ declare const lilite: {
      * App 事件：'launch' 启动完、'foreground' 回到前台、'background' 退到后台、'network'（'wifi'|'cellular'|'none'）、'appearance'（'dark'|'light'）、
      * 'theme'（{ id, name }）、'account'（{ mid } 或 null）、'page'（AppPage）、'tab'（栏目名）、'orientation'（'landscape'|'portrait'）、
      * 'url'（{ url, query }：别的 App 或快捷指令打开了 lilite://plugin/<插件 id>/run?键=值）、'notification'（用户点了插件发的通知，{ id, title, url }）、
-     * 'settings'（{ key, title, value, before }）、'download'（Cached）、'battery'（{ level, charging }）。
+     * 'settings'（{ key, title, value, before }）、'download'（Cached）、'battery'（{ level, charging }）、
+     * 'resize'（Layout：窗口大小变了）、'memoryWarning'（内存紧张，扔掉缓存）。
      * @example lilite.app.on('url', ({ query }) => lilite.open(query.bv))
      */
-    on(event: 'launch' | 'foreground' | 'background' | 'network' | 'appearance' | 'theme' | 'account' | 'page' | 'tab' | 'orientation' | 'url' | 'notification' | 'settings' | 'download' | 'battery', fn: (info: any) => any): Handle
+    on(event: 'launch' | 'foreground' | 'background' | 'network' | 'appearance' | 'theme' | 'account' | 'page' | 'tab' | 'orientation' | 'url' | 'notification' | 'settings' | 'download' | 'battery' | 'resize' | 'memoryWarning', fn: (info: any) => any): Handle
     /** 实体键盘的快捷键，在 App 里任何地方都能用。 @example lilite.app.shortcut('cmd+shift+k', '跳过片头', () => lilite.player.seek(90)) */
     shortcut(keys: string, title: string, run: () => any): Handle
     /** 现在在哪个页面。 */
@@ -1045,6 +1672,20 @@ declare const lilite: {
      * @example lilite.feed.map(video => video.stat.view > 1e6 ? { badge: '百万播放' } : null)
      */
     map(fn: (video: Video, place: FeedPlace) => VideoPatch | false | void | Promise<VideoPatch | false | void>, places?: FeedPlace | FeedPlace[]): Handle
+    /**
+     * 116 以后：往 App 自己的列表里加视频。列表先显示，加的视频算好了再插进去，所以可以慢慢 await（90 秒内），适合 AI 推荐。
+     * 写函数：每来一页调用一次，videos 是这一页，page 是 { place, page, keyword?, bvid?, rid? }（搜索有 keyword，相关推荐有 bvid）。返回视频对象或 BV 号，最多 20 个。
+     * 写数组：马上加进正在显示的列表，返回加进去几个。已经在列表里的不会重复加。
+     * at 是从这一页第几个位置开始（默认 1），every 是每两个之间隔几个原来的视频（默认 0，挨着放），mark 同 feed.mark。
+     * @example lilite.feed.insert('recommend', async videos => pickByAI(videos), { at: 2, every: 4, mark: 'AI 推荐' })
+     */
+    insert(places: FeedPlace | FeedPlace[], fn: (videos: Video[], page: { place: FeedPlace; page?: number; keyword?: string; bvid?: string; rid?: number }) => any[] | void | Promise<any[] | void>, options?: { at?: number; every?: number; mark?: VideoMark }): Handle
+    insert(place: FeedPlace, videos: any[], options?: { at?: number; every?: number; mark?: VideoMark }): Promise<number>
+    /**
+     * 116 以后：给视频卡片加跑马灯边框和角标，正在显示的马上变，以后再出现也有。mark 写 null 去掉。places 同 filter，不写就是到处都标。
+     * @example lilite.feed.mark(['BV1xx411c7mD'], { border: ['#ff5c9d', '#3fa9ff'], label: 'AI 推荐' }, 'search')
+     */
+    mark(videos: string | Video | (string | Video)[], mark: VideoMark | null, places?: FeedPlace | FeedPlace[]): void
   }
   comments: {
     /** 筛选评论：返回 false 隐藏这条评论。 @example lilite.comments.filter(c => !/加群|私信/.test(c.text)) */
@@ -1062,7 +1703,50 @@ declare const lilite: {
     /** 筛选动态：返回 false 隐藏。 @example lilite.dynamics.filter(d => d.type !== 'forward') */
     filter(fn: (dynamic: Dynamic) => boolean | void | Promise<boolean | void>): Handle
     /** 改动态正文：直接改 d.text，或 return 新文字；return false 不显示。 */
-    map(fn: (dynamic: Dynamic) => { text: string } | string | false | void | Promise<{ text: string } | string | false | void>): Handle
+    map(fn: (dynamic: Dynamic) => { text?: string; card?: Block } | string | false | void | Promise<{ text?: string; card?: Block } | string | false | void>): Handle
+  }
+  /** 116 以后：App 自己在动的数，写进样式里跟着手指、滚动走（见 LiveValue）。同一个名字在哪都是同一个。 @example const y = lilite.value('home-y', 0) */
+  value(id: string, start?: number): LiveValue
+  value(start?: number): LiveValue
+  /** 116 以后：B站 的数据，整理成统一的样子（Video、评论），不用自己拼接口。要 biliRead，改动的几个要 biliWrite。 */
+  data: {
+    video(video: string | object): Promise<any>                // 一个视频，带 pages 分P、tags、season 合集
+    state(video: string | object): Promise<{ liked: boolean; disliked: boolean; coins: number; favorited: boolean; followed: boolean; [key: string]: any }>   // 我点过赞、投过币没有
+    related(video: string | object): Promise<Video[]>
+    recommend(options?: { page?: number; size?: number }): Promise<Video[]>
+    popular(options?: { page?: number; size?: number }): Promise<Video[]>
+    ranking(options?: { rid?: number }): Promise<Video[]>
+    search(keyword: string, options?: { page?: number; order?: string; params?: object }): Promise<Video[]>
+    comments(of: string | object | { oid: number; type?: number }, options?: { page?: number; sort?: 'hot' | 'new' }): Promise<{ items: any[]; total: number; next?: number }>   // next 是下一页，没有就到底了
+    replies(comment: any, options?: { page?: number }): Promise<{ items: any[]; total: number; next?: number }>
+    user(mid: number | string): Promise<any>
+    userVideos(mid: number | string, options?: { page?: number; size?: number; order?: string; keyword?: string }): Promise<any>
+    like(video: string | object, on?: boolean): Promise<any>
+    coin(video: string | object, amount?: number): Promise<any>
+    follow(mid: number | string, on?: boolean): Promise<any>
+    later(video: string | object, on?: boolean): Promise<any>
+    likeComment(comment: any, on?: boolean): Promise<any>
+    reply(of: string | object, text: string, to?: any): Promise<any>   // to 是要回复的那条评论
+  }
+  /** 116 以后：拼好的零件，返回普通的块，可以再改。最后一个参数都是要改的样子。 */
+  kit: {
+    /** 整个视频页：播放器、简介、点赞投币、相关视频、评论。每一部分都能换或写 false 去掉。 @example lilite.ui.page('video', lilite.kit.videoPage({ color: '#00c2a8', related: v => […] }), { bar: false, scroll: false, safeArea: false }) */
+    videoPage(options?: { color?: Color; controls?: PlayerOptions['controls']; player?: PlayerOptions; tab?: number; comment?: (comment: any, more: any) => Block
+      author?: any; title?: any; actions?: any; related?: any; under?: any; [part: string]: any }): (state: any, view: PageView) => Promise<Block[]>
+    /** 播放器的控制栏。top、bottom 是加在右上角、全屏键左边的几个块。 @example { player: { bvid, controls: lilite.kit.controls({ color: '#00c2a8' }) } } */
+    controls(options?: { color?: Color; title?: string; top?: any; bottom?: any }): (state: OwnPlayerState, player: OwnPlayer) => Block[]
+    video(video: Video | object, style?: object): Block        // 竖着的卡片
+    videoRow(video: Video | object, style?: object): Block     // 横着的一行
+    comment(comment: any, options?: { onReply?: () => any; onLike?: () => any; onReplies?: () => any; [style: string]: any }): Block
+    person(user: { mid?: number; name: string; face?: string }, options?: { note?: string; size?: number; right?: any; [style: string]: any }): Block
+    button(title: string, onTap: () => any, style?: object): Block
+    stat(symbol: string, words: string | number, onTap?: () => any, style?: object): Block   // 图标下面一个数，像点赞、投币
+    tabs(titles: string[], at: number, onChange: (index: number) => any, style?: object): Block
+    bar(title: string, options?: { back?: boolean | (() => any); left?: any; right?: any; [style: string]: any }): Block      // 自己画的顶栏，带返回键
+    dock(items: { title: string; symbol: string; on?: string }[], at: number, onChange: (index: number) => any, style?: object): Block   // 自己画的底栏
+    count(n: number): string                                   // 12000 → 1.2万
+    clock(seconds: number): string                             // 75 → 01:15
+    ago(time: number): string                                  // 3分钟前
   }
   danmaku: {
     /** 筛选弹幕：返回 false 不显示这条。弹幕量大，函数要快，别在里面 await。 @example lilite.danmaku.filter(d => d.text.length <= 30) */
@@ -1117,10 +1801,32 @@ declare const lilite: {
     /**
      * 播放事件：'start' 开始播放一个视频（换 P 也算），'end' 播放结束，'pause' 暂停，'play' 继续，'quality' 画质变了，
      * 'time' 播放中每秒一次（state.time 是当前秒数；要快），'ready' 画面出来了，'seek' 跳转了，'rate' 倍速变了，'buffering' 卡住在缓冲，
-     * 'error' 播放失败（state.error 是原因），'fullscreen' / 'exitFullscreen'，'danmaku' 弹幕开关变了，'pip' 进出画中画，'mini' 进出应用内小窗（看 state.mini），'leave' 离开这个视频。
+     * 'error' 播放失败（state.error 是原因），'fullscreen' / 'exitFullscreen'，'danmaku' 弹幕开关变了，'pip' 进出画中画，'mini' 进出应用内小窗（看 state.mini），'leave' 离开这个视频，
+     * 'controls' 控制栏出现或收起（看 state.controls），'hold' 长按倍速开始、换速、锁定、结束（看 state.holding / rateLocked / heldRate），
+     * 'slide' 在被 player.gestures 设成 'none' 的地方滑了一下，state.slide 是 { direction: 'left' | 'right' | 'up' | 'down', dx, dy, x, y, side, scene }（页面播放器和全屏）。
      * @example lilite.player.on('end', video => lilite.toast('看完了：' + video.title))
      */
-    on(event: 'start' | 'end' | 'pause' | 'play' | 'quality' | 'time' | 'ready' | 'seek' | 'rate' | 'buffering' | 'error' | 'fullscreen' | 'exitFullscreen' | 'danmaku' | 'pip' | 'mini' | 'leave', fn: (video: Video, state: PlayerState) => any): Handle
+    on(event: 'start' | 'end' | 'pause' | 'play' | 'quality' | 'time' | 'ready' | 'seek' | 'rate' | 'buffering' | 'error' | 'fullscreen' | 'exitFullscreen' | 'danmaku' | 'pip' | 'mini' | 'leave' | 'controls' | 'hold' | 'slide', fn: (video: Video, state: PlayerState & { slide?: any }) => any): Handle
+    /**
+     * 改画面上任何一样东西的样子：透明度、底板、大小、位置、不显示。写在最外面的对所有场景生效，写在场景名里的只管那个场景，并且优先。
+     * 每次调用都是整份替换；不带参数恢复原样；插件停用也恢复。要做成可调的，在 settings 里放滑块，settings.onChange 里再调一次。
+     * 115 和更早的版本没有这个，写之前可以用 'look' in lilite.player 判断。
+     * @example lilite.player.look({ cards: 0.5, holdSpeed: 0.4, lockedSpeed: { background: 0.2 } })
+     * @example lilite.player.look({ shade: false, story: { storyRail: { opacity: 0.6, scale: 0.85 }, storySearch: false }, fullscreen: { statusRow: false } })
+     */
+    look(rules?: { [part in PlayerPart]?: PartLook } & { [scene in PlayerScene]?: { [part in PlayerPart]?: PartLook } }): void
+    /**
+     * 改画面上手势做什么。写法和 look 一样：最外面对所有场景，场景名里的优先；整份替换，不带参数恢复。115 及以前的版本没有。
+     * 想让手势做 App 没有的事：点、双击、长按、双指用 lilite.actions.on 接管；滑动先设成 'none'，再用 player.on('slide') 接。
+     * @example lilite.player.gestures({ story: { hold: 'seek' } })   // 刷视频时长按后左右滑，直接控制进度条
+     * @example lilite.player.gestures({ left: 'volume', right: 'brightness', fullscreen: { holdDelay: 0.5 } })
+     */
+    gestures(rules?: TouchRules & { [scene in PlayerScene]?: TouchRules }): void
+    /**
+     * 显示或收起控制栏（show；竖屏刷视频里是清屏），和多久没碰就自动收起（hideAfter，1–600 秒，false 不自动收起）。不带参数恢复默认时间。115 及以前的版本没有。
+     * @example lilite.player.controls({ hideAfter: 10 })
+     */
+    controls(options?: { show?: boolean; hideAfter?: number | false }): void
     /**
      * 给视频标片段：每个视频（每个分 P）开始播放时调用一次，返回片段数组（最多 50 个）。可以 await（查自己的数据库、问 AI）。
      * 片段和「空降助手」用同一套：自动跳过会提示并可「回看」，'ask' 出「跳过」按钮，'mark' 在进度条上标色。
@@ -1139,9 +1845,10 @@ declare const lilite: {
      * 画面上的浮层：render(video, state) 返回 Block 数组，直接画在画面上（没有卡片底，适合一两行文字、按钮、进度、html）；返回空数组就不显示。
      * 换视频、暂停、继续时会重画；函数写了 state 参数的，播放中每秒重画一次。其它时候自己调用返回值的 refresh()。
      * mini: true 时，缩成应用内小窗后也显示（地方小，只放一行短文字）；系统画中画里放不了。
+     * place: 'controls'（116 以后）：换掉 App 播放器自己的整个控制栏，render 收到的 state 同 OwnPlayerState，可以直接写 lilite.kit.controls()。
      * @example const o = lilite.player.overlay((v, s) => [{ text: `还剩 ${Math.round((s.duration - s.time) / s.rate / 60)} 分钟` }], { place: 'topRight' })
      */
-    overlay(render: (video: Video, state: PlayerState) => Block[] | null | Promise<Block[] | null>, options?: { place?: 'topLeft' | 'top' | 'topRight' | 'left' | 'center' | 'right' | 'bottomLeft' | 'bottom' | 'bottomRight'; hidden?: boolean; mini?: boolean }): Handle & { refresh(): void }
+    overlay(render: (video: Video, state: PlayerState) => Block[] | null | Promise<Block[] | null>, options?: { place?: 'controls' | 'topLeft' | 'top' | 'topRight' | 'left' | 'center' | 'right' | 'bottomLeft' | 'bottom' | 'bottomRight'; hidden?: boolean; mini?: boolean }): Handle & { refresh(): void }
     /** 正在播放的状态；没有在播放时是 null。 */
     state(): Promise<PlayerState | null>
     /** 跳到第几秒。 */
@@ -1197,7 +1904,21 @@ declare const lilite: {
     capture(options?: { width?: number; format?: 'jpg' | 'png' }): Promise<ArrayBuffer>
     /** 提前准备好这些视频，点开就能播。 */
     preload(videos: VideoRef | VideoRef[]): Promise<void>
-    /** 用 App 的播放器放任何地址：mp4、m3u8、mkv、flv…，或 lilite.files 里的文件。关掉播放页后完成。audio 是另一路声音的地址。 */
+    /**
+     * 播放页画面顶上那一排（返回、主页、画中画、更多）。place: 'above' 单独占画面上方一条，不盖住画面；'over' 盖在画面上（默认）。
+     * always: true 一直显示，不随控制栏收起；title 显示视频标题或一段文字；background 颜色或透明度；back / home / buttons: false 不要那个键；null 恢复。
+     * @example lilite.player.header({ place: 'above', always: true, title: true })
+     */
+    header(options: true | null | { place?: 'above' | 'over'; always?: boolean; title?: boolean | string; background?: Color | number; height?: number; back?: boolean; home?: boolean; buttons?: boolean }): void
+    /**
+     * 打开插件自己的播放器，全屏盖在当前页面上；要放在页面里就用 { player: {…} } 块。选项见 PlayerOptions，返回 OwnPlayer。
+     * @example const p = await lilite.player.open({ type: 'live', url, headers: { Referer: 'https://…' }, title: '直播间', lines: [{ id: 1, title: '线路 1', url }] })
+     * p.danmaku.send('你好'); p.onRefreshSource(async () => ({ url: await newURL() }))
+     */
+    open(source: string | PlayerOptions, options?: PlayerOptions): Promise<OwnPlayer>
+    /** 按 id 找到页面里或打开着的播放器。还没出现也可以先拿来设监听，出现后生效。 */
+    get(id: string): OwnPlayer
+    /** 用 App 的播放器放任何地址，关掉后才完成。要控制它就用 open。 */
     playURL(url: string, options?: { title?: string; headers?: Record<string, string>; audio?: string; start?: number | string; live?: boolean }): Promise<boolean>
   }
 
@@ -1212,18 +1933,32 @@ declare const lilite: {
    *   const res = await lilite.bili.get('/x/web-interface/popular', { ps: 20 })
    *   return [{ header: '全站热门' }, { videos: res.data.list }]
    * })
+   * 116 以后：render 还收到第二个参数 view（PageView），返回 false 就保留现在的画面；options 里能写打开、离开、关掉、大小变化的回调和分页（见 PageOptions）；
+   * 返回的对象能直接改块：page.update('id', {…})、page.append('id', […])；page.open(params) 把 params 带给打开的页面（state.params、view.params）。
+   * @example const room = lilite.page('房间', ({ params }) => [{ player: { id: 'p', type: 'live', url: params.url, sticky: true } }, { id: 'chat', list: [], height: 'fill' }],
+   *   { onOpen(view) { const ws = view.socket(wsURL, { json: true, onMessage: m => { view.append('chat', [{ name: m.user, text: m.text }]); lilite.player.get('p').danmaku.send(m.text) } }) } })
+   * @example lilite.page('全部', { entry: 'mine', into: 'rooms',
+   *   onLoad: async () => [{ id: 'rooms', grid: await load(1), aspectRatio: '16:9', onTap: r => room.open(r) }], onLoadMore: ({ page }) => load(page) })
    * @example lilite.page('搜 UP 主', async ({ query }) => query ? [{ users: … }] : [{ empty: '输入名字搜索' }], { search: '名字', entry: 'mine', symbol: 'person.fill' })
    */
-  page(title: string, render: (state: { query: string }) => Block[] | Promise<Block[]>,
-       options?: { entry?: Entry | Entry[]; symbol?: string; color?: Color; search?: boolean | string }): Handle & { title: string; open(): void; refresh(): void }
+  page(title: string, render: (state: PageState, view: PageView) => Block[] | false | Promise<Block[] | false>,
+       options?: PageOptions & { entry?: Entry | Entry[]; symbol?: string; color?: Color; search?: boolean | string }): PageHandle
+  page(title: string, options: PageOptions & { entry?: Entry | Entry[]; symbol?: string; color?: Color; search?: boolean | string }): PageHandle
 
   /**
    * 弹出一个面板（从底部升起的半屏卡片，可拖到全屏），内容和页面一样是 Block 数组，里面的按钮执行后面板刷新。
    * 在菜单、播放按钮、页面按钮里用来显示结果、做选择。返回的 Promise 在面板关闭后完成；它的 refresh() 让面板重画（后台加载完数据后）。
-   * 可以先弹出面板显示「加载中」，不 await 它，等数据到了改变量再 refresh()。large: true 直接全屏。
+   * 可以先弹出面板显示「加载中」，不 await 它，等数据到了改变量再 refresh()，或用返回值的 update / append 直接改块；close() 关掉它。large: true 直接全屏。
+   * height：'medium'、'large'、'full'、0–1 的比例或多少点，写数组就能拖着切换；locked: true 不能下拉关掉。回调和分页同 page。
    * @example lilite.menu.video('看数据', video => lilite.sheet(video.title, () => [{ stats: [{ title: '播放', value: video.stat.view }] }]))
    */
-  sheet(title: string, render: () => Block[] | Promise<Block[]>, options?: { large?: boolean }): Promise<void> & { refresh(): void }
+  sheet(title: string, render: (state: PageState, view: PageView) => Block[] | false | Promise<Block[] | false>,
+        options?: PageOptions & { large?: boolean; height?: SheetHeight | SheetHeight[]; locked?: boolean }): Promise<void> & BlockEditor & { refresh(): void; close(): void }
+
+  /** { html, id } 或 { web, id } 那块网页。 @example lilite.webview('live').emit('danmaku', rows) */
+  webview(id: string): WebPage
+  /** 页面大小。view 是哪个页面，不写就是整个窗口。 */
+  layout: { get(view?: PageView): Promise<Layout>; onChange(fn: (layout: Layout) => any): Handle }
 
   video: {
     /**
@@ -1232,7 +1967,7 @@ declare const lilite: {
      * 才用 lilite.bili.get('/x/web-interface/view', { bvid: video.bvid }) 取详情。
      * @example lilite.video.section('数据面板', async video => [{ stats: [{ title: '点赞率', value: (video.stat.like / video.stat.view * 100).toFixed(1) + '%' }] }])
      */
-    section(title: string, render: (video: Video) => Block[] | Promise<Block[]>): Handle & { title: string; refresh(): void }
+    section(title: string, render: (video: Video) => Block[] | Promise<Block[]>): Handle & BlockEditor & { title: string; refresh(): void }
   }
 
   /**
@@ -1247,10 +1982,16 @@ declare const lilite: {
     insert(name: SlotName, render: (context: any) => Block[] | null | Promise<Block[] | null>, options?: { at?: 'before' | 'after' }): Handle & { refresh(): void }
     replace(name: SlotName, render: (context: any) => Block[] | null | Promise<Block[] | null>): Handle & { refresh(): void }
     /**
-     * 用自己的页面换掉 App 的整个页面。render 收到页面的对象（有 search 时还有 query），返回 Block 数组；右上角始终有「显示原来的页面」。
+     * 用自己的页面换掉 App 的整个页面。render 收到页面的对象（有 search 时还有 query），返回 Block 数组；有导航栏时右上角有「显示原来的页面」。
+     * 116 以后能换 WholePage 里的主要页面，选项和 lilite.page 一样（bar、scroll、safeArea、background、onOpen…），render 的第二个参数是 view。只想改一部分时，把原来的页面放进盒子：{ app: 'original' }。
      * @example lilite.ui.page('history', async () => [{ videos: (await lilite.bili.get('/x/v2/history')).data }], { title: '历史', search: true })
      */
-    page(name: PageName, render: (context: any) => Block[] | Promise<Block[]>, options?: { title?: string; search?: boolean | string; hidden?: boolean }): Handle & { refresh(): void }
+    page(name: PageName | WholePage, render: (context: any, view: PageView) => Block[] | Promise<Block[]>, options?: PageOptions & { title?: string; search?: boolean | string; hidden?: boolean }): Handle & { refresh(): void }
+    /**
+     * 116 以后：App 列表里的视频卡片、评论、动态改成自己画的样子，App 所有列出它们的地方都跟着变；返回空就还用原来的。places 限定位置（见 feed.filter），ratio 是卡片的宽高比，columns 是一排几个。
+     * @example lilite.ui.cell('video', v => lilite.kit.video(v, { radius: 16 }), { places: 'recommend', ratio: 0.9 })
+     */
+    cell(kind: 'video' | 'comment' | 'dynamic', render: (item: any, place?: string) => Block | Block[] | null | Promise<Block | Block[] | null>, options?: { places?: string | string[]; ratio?: number; columns?: number }): Handle
     /**
      * 在 App 页面的右上角加按钮，或在视频标题下面点赞投币那一排加按钮（'video.actions'，函数收到 Video）。第一个参数可以是数组。
      * @example lilite.ui.button('history', '导出', async () => { … }, { symbol: 'square.and.arrow.up' })
@@ -1283,12 +2024,16 @@ declare const lilite: {
    * @example lilite.actions.on('saveImage', () => ({ album: 'B站图片' }))
    * @example lilite.actions.on('saveImage', p => ({ album: p.author || 'B站', name: p.items.map(i => `${i.author} - ${i.id} - ${i.index + 1}`) }))
    * @example lilite.actions.on('favorite', async video => { await lilite.sheet('收藏到', () => [ … ]); return true })
-   * doubleTap（双击画面）收到 { x: 0–1, side: 'left' | 'center' | 'right', time, fullscreen }，longPress（长按画面）收到 { time, fullscreen }。
+   * 画面上的手势，函数收到 { x: 0–1, y: 0–1, side: 'left' | 'center' | 'right', time, fullscreen, scene }：
+   * tap 点一下（平时是显示、收起控制栏）、doubleTap 双击、longPress 长按（接管后不加速）；竖屏刷视频里是 storyTap、storyDoubleTap、storyLongPress；直播间是 liveTap、liveDoubleTap（双击平时是点赞）。
+   * twoFingerDoubleTap（双指双击，平时开关弹幕）收到 { time, fullscreen }；pinch、storyPinch（双指张合，松手时问）收到 { scale, time }；miniTap（点小窗）收到 { controls, time }。
+   * 接管 tap 一类的，不处理的情况一定不要返回 true，否则控制栏叫不出来。
    * @example lilite.actions.on('danmaku', text => text + ' ~')
    * @example lilite.actions.on('doubleTap', p => { if (p.side === 'center') return; lilite.player.seek(p.time + (p.side === 'left' ? -5 : 5)); return true })
    */
   actions: {
-    on(name: 'like' | 'coin' | 'favorite' | 'favoriteHold' | 'triple' | 'dislike' | 'share' | 'follow' | 'later' | 'cache' | 'comment' | 'danmaku' | 'search' | 'open' | 'more' | 'saveImage' | 'doubleTap' | 'longPress', fn: (...args: any[]) => any): Handle
+    on(name: 'like' | 'coin' | 'favorite' | 'favoriteHold' | 'triple' | 'dislike' | 'share' | 'follow' | 'later' | 'cache' | 'comment' | 'danmaku' | 'search' | 'open' | 'more' | 'saveImage' | 'doubleTap' | 'longPress' | 'tap' | 'twoFingerDoubleTap' | 'pinch'
+      | 'storyTap' | 'storyDoubleTap' | 'storyLongPress' | 'storyPinch' | 'liveTap' | 'liveDoubleTap' | 'miniTap', fn: (...args: any[]) => any): Handle
     /** 按下当前页面上的按钮；'search' 带关键词、'play' 带 BV 号、'open' 带网址时在哪里都能用。 @example lilite.actions.run('favorite') */
     run(name: 'like' | 'coin' | 'favorite' | 'favoriteHold' | 'triple' | 'dislike' | 'share' | 'follow' | 'later' | 'cache' | 'comment' | 'danmaku' | 'search' | 'open' | 'play' | 'more', ...args: any[]): Promise<boolean>
   }
@@ -1363,6 +2108,15 @@ declare const lilite: {
     state(): Promise<LiveRoom | null>
     /** 发一条直播弹幕（最多 40 字）。 */
     send(text: string): Promise<void>
+    /**
+     * 用 App 自己的直播间打开别的网站的直播：画面、弹幕、输入栏、点赞、全屏、画中画都和 B站 直播间一样，你只管给数据。
+     * @example
+     * const room = lilite.live.room({ title, cover, user: { name, avatar }, online: '1.2万', player: { url: flv, headers }, onSend: async text => { await post(text) } })
+     * const ws = lilite.socket(chatURL); ws.on('message', m => room.chat.push(parse(m))); room.closed.then(() => ws.close())
+     */
+    room(options: LiveRoomOptions): LiveRoomHandle
+    /** 页面里 { chat: id } 那个弹幕列表。 */
+    chat(id: string): LiveChat
   }
 
   /** 听视频：只听声音的播放队列，锁屏和后台也能继续。 */
@@ -1406,6 +2160,8 @@ declare const lilite: {
     pick(options?: { types?: string | string[]; multiple?: boolean }): Promise<File[]>
     /** 让用户选个地方存（「文件」App、iCloud）。name 是默认文件名。 */
     export(source: Source, name?: string): Promise<boolean>
+    /** 文件的地址，可以写进 { image }、{ grid }、{ html } 和播放器（116 以后）。 */
+    url(path: string): string
     /** 用系统分享面板把文件发出去。 */
     share(source: Source, name?: string): Promise<void>
   }
@@ -1498,7 +2254,16 @@ declare const lilite: {
 
   device: {
     /** 震一下。 */
-    haptic(kind?: 'light' | 'medium' | 'heavy' | 'soft' | 'rigid' | 'success' | 'warning' | 'error' | 'selection'): void
+    haptic(kind?: Haptic): void
+    /**
+     * 管轻哩自己的振动：false 不振，true 照旧，写种类就换成那一种。没写的照旧，场合比种类优先，种类比 all 优先。
+     * 每次调用整份替换；不带参数恢复原样，停用插件也会恢复。系统设置和轻哩「触感反馈」关着时，轻哩自己的都不振。
+     * 场合：hold 长按倍速按下和松手，holdRate 长按时换倍速、锁定，jump 双击快进快退，chapter 拖进度经过章节，
+     * level 音量亮度到头，fullscreen 手势进出全屏，like 点赞投币三连，tab 切换底栏。
+     * @example lilite.device.haptics({ hold: false, holdRate: false })
+     * @example lilite.device.haptics({ all: false, like: true, jump: 'soft' })
+     */
+    haptics(rules?: { [name in HapticPlace | Haptic | 'all']?: boolean | Haptic }): void
     /** 朗读，读完后完成。 */
     speak(text: string, options?: { language?: string; rate?: number; pitch?: number; volume?: number; interrupt?: boolean }): Promise<boolean>
     stopSpeaking(): void
@@ -1519,6 +2284,69 @@ declare const lilite: {
     hmac(algorithm: 'md5' | 'sha1' | 'sha256' | 'sha384' | 'sha512', key: string | ArrayBuffer | Uint8Array, data: string | ArrayBuffer | Uint8Array, as?: 'hex' | 'base64' | 'bytes'): Promise<any>
     encrypt(options: { mode?: 'cbc' | 'ecb' | 'gcm' | 'ctr'; key: any; iv?: any; data: any; padding?: boolean; as?: 'bytes' | 'base64' }): Promise<any>
     decrypt(options: { mode?: 'cbc' | 'ecb' | 'gcm' | 'ctr'; key: any; iv?: any; data: any; padding?: boolean; as?: 'bytes' | 'base64' | 'text' }): Promise<any>
+    /** 压缩和解压（116 以后）。deflate 是不带头的那种，弹幕协议常见的是 zlib 和 brotli。默认得到 ArrayBuffer。 */
+    compress(data: Bytes, format: 'gzip' | 'zlib' | 'deflate' | 'brotli', as?: 'bytes' | 'base64'): Promise<any>
+    decompress(data: Bytes, format: 'gzip' | 'zlib' | 'deflate' | 'brotli', as?: 'bytes' | 'base64' | 'text' | 'json'): Promise<any>
+  }
+
+  // ———— 以下 116 以后才有 ————
+
+  /** 这一版有没有某个接口。 @example if (!lilite.has('player.open')) return lilite.toast('请先更新轻哩') */
+  has(...names: string[]): boolean
+  /**
+   * 存任何值，可以带有效期：ttl 写秒数或 '30s'、'10m'、'2h'、'7d'；persist: false 只留在内存里。
+   * remember：有没过期的就用，没有才去取；同时要几次只取一次，取失败先用旧的。
+   * @example const rooms = await lilite.store.remember('rooms', '5m', async () => (await fetch(url)).json())
+   */
+  store: {
+    get<T = any>(key: string, fallback?: T): T
+    set(key: string, value: any, options?: number | string | { ttl?: number | string; persist?: boolean }): void
+    has(key: string): boolean
+    remove(key: string): void
+    keys(): string[]
+    clear(): void
+    update<T = any>(key: string, change: (value: T) => T, fallback?: T): T
+    remember<T>(key: string, ttl: number | string, make: () => Promise<T> | T, options?: { fresh?: boolean; persist?: boolean; stale?: boolean }): Promise<T>
+  }
+  sleep(ms: number): Promise<void>
+  /** 失败了再试，每次等得更久。 @example await lilite.retry(() => load(), { times: 3, delay: 500 }) */
+  retry<T>(fn: (times: number) => Promise<T> | T, options?: Retry): Promise<T>
+  /** 一次只做几件，interval 是两件之间隔多少毫秒。 @example const q = lilite.queue({ concurrency: 4 }); await q.map(ids, id => load(id)) */
+  queue(options?: number | { concurrency?: number; interval?: number; retry?: Retry }): Queue
+  /** 不跟着页面的计时：等上一次做完才算下一次。页面里用 view.every，离开会自己停。 */
+  every(ms: number, run: () => any, options?: { immediate?: boolean }): Handle
+  after(ms: number, run: () => any): Handle
+  /**
+   * 会自己重连、发心跳的 WebSocket。url 可以是函数（每次重连重新取地址）；json: true 自动解析；heartbeat.timeout 毫秒没收到任何东西就重连。
+   * @example const ws = lilite.socket('wss://…', { heartbeat: { every: 30000, data: 'ping' }, onOpen: ws => ws.send(login), onMessage: data => … })
+   */
+  socket(url: string | ((times: number) => string | Promise<string>), options?: {
+    protocols?: string | string[]; headers?: Record<string, string>; json?: boolean
+    reconnect?: boolean | { delay?: number; factor?: number; maxDelay?: number; times?: number }
+    heartbeat?: string | ArrayBuffer | Uint8Array | { every?: number; data?: any | (() => any); timeout?: number; immediate?: boolean }
+    onOpen?: (socket: Socket) => any; onMessage?: (data: any, socket: Socket) => any; onClose?: (info: { code: number; reason: string }, socket: Socket) => any; onError?: (error: any, socket: Socket) => any; onState?: (state: string, socket: Socket) => any
+  }): Socket
+  /**
+   * 字节：拼包、拆包、转换。reader / writer 有 u8、i8、u16、i16、u32、i32、u64、i64、f32、f64，默认大端。
+   * @example const r = lilite.bytes.reader(buffer); const length = r.u32(), body = r.bytes(length - 4)
+   * @example lilite.bytes.writer().u32(16 + body.length).u16(16).u16(1).u32(7).u32(1).bytes(body).done()
+   */
+  bytes: {
+    from(data: Bytes): Uint8Array
+    text(data: Bytes): string
+    base64(data: Bytes): string
+    fromBase64(text: string): Uint8Array
+    hex(data: Bytes): string
+    fromHex(text: string): Uint8Array
+    concat(...parts: (Bytes | Bytes[])[]): Uint8Array
+    reader(data: Bytes, endian?: 'little'): any
+    writer(endian?: 'little'): any
+  }
+  /** 图片：看大小和主色、缩放转格式、做二维码。as: 'url' 得到能直接写进 { image } 的地址。 */
+  image: {
+    info(source: Source): Promise<{ width: number; height: number; size: number; type: string; frames: number; color: string | null }>
+    resize(source: Source, options: { width?: number; height?: number; fit?: 'contain' | 'cover'; format?: 'jpg' | 'png'; quality?: number; radius?: number; as?: 'bytes' | 'base64' | 'url' }): Promise<any>
+    qrcode(text: string, options?: { size?: number; as?: 'bytes' | 'base64' | 'url' }): Promise<any>
   }
 
   /** 插件之间：公开自己的函数，调用别的插件公开的函数，请用户安装另一个插件。 */
@@ -1542,8 +2370,11 @@ declare const lilite: {
   prompt(text: string, value?: string): Promise<string | null>
   /** 把文字复制到剪贴板。拷贝图片用 lilite.photos.copy。 */
   copy(text: string): void
-  /** 在 App 里打开：BV 号、av 号、B站 链接、lilite:// 或 bilibili:// 链接、其它网址（App 内浏览器）。 */
-  open(url: string): void
+  /**
+   * 在 App 里打开：BV 号、av 号、B站 链接、lilite:// 或 bilibili:// 链接、其它网址（App 内浏览器）。
+   * 也可以写对象：{ bvid }、{ aid }、{ mid } 用户空间、{ room } 直播间、{ search } 搜索结果、{ comments: 'BV…' } 弹出那个视频的评论。
+   */
+  open(target: string | { url?: string; bvid?: string; aid?: number; mid?: number; room?: number; search?: string; comments?: string | number | { oid: number; type: number } }): void
   /** 弹出系统分享。 */
   share(text: string): void
 }
@@ -1552,6 +2383,7 @@ declare const lilite: {
 // fetch(url, { method, headers, body, signal, timeout, onChunk }) → { ok, status, url, headers, text(), json(), arrayBuffer(), blob() }。
 //   任何网站都行，Cookie、Referer、User-Agent 可以自己写；不带 B站 登录态。body 可以是文字、字节、FormData、URLSearchParams。
 //   onChunk(文字) 边下边收（流式接口）。timeout 是毫秒。AbortController 可以取消。
+//   116 以后：retry: 3 断线、429、5xx 时再试；ttl: '1m' 一分钟内同一个地址不重复请求。
 // WebSocket(url, protocols, { headers })。
 // localStorage.getItem / setItem / removeItem / clear（每个插件独立，最多 10 MB，只存字符串；更大的用 lilite.files）。
 // setTimeout / setInterval（最短 100 毫秒）/ clearTimeout / clearInterval。
